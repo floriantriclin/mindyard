@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mindyard : un serveur MCP pour votre wiki LLM, versionné dans git</title>
+<meta name="description" content="mindyard sert votre wiki LLM personnel par MCP : un coffre Markdown dans git que Claude lit, cherche et modifie. Commits atomiques, aucune mise à jour perdue. Libre, ou hébergé en France.">
+<link rel="canonical" href="https://mindyard.dev/fr/">
+<link rel="alternate" hreflang="en" href="https://mindyard.dev/">
+<link rel="alternate" hreflang="fr" href="https://mindyard.dev/fr/">
+<link rel="alternate" hreflang="x-default" href="https://mindyard.dev/">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f7f5ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a15" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="mindyard">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://mindyard.dev/fr/">
+<meta property="og:title" content="mindyard : votre wiki LLM personnel, servi par MCP">
+<meta property="og:description" content="Un coffre Markdown versionné dans git, que Claude lit, cherche et modifie. Chaque écriture est un commit ; rien ne se perd.">
+<meta property="og:image" content="https://mindyard.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo de mindyard et sa devise : your personal LLM wiki, served over MCP">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="mindyard : votre wiki LLM personnel, servi par MCP">
+<meta name="twitter:description" content="Un coffre Markdown versionné dans git, que Claude lit, cherche et modifie. Chaque écriture est un commit ; rien ne se perd.">
+<meta name="twitter:image" content="https://mindyard.dev/og.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "mindyard",
+  "url": "https://mindyard.dev/fr/",
+  "inLanguage": "fr",
+  "description": "Un serveur MCP libre qui sert des wikis LLM personnels : des coffres Markdown versionnés dans git, lus et modifiés par Claude.ai, Claude Desktop, Claude Code ou tout client MCP.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS, Windows",
+  "softwareVersion": "0.1.4",
+  "license": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "downloadUrl": "https://pypi.org/project/mindyard/",
+  "installUrl": "https://pypi.org/project/mindyard/",
+  "softwareRequirements": "Python 3.12 ou plus récent",
+  "sameAs": ["https://github.com/floriantriclin/mindyard", "https://pypi.org/project/mindyard/"],
+  "image": "https://mindyard.dev/og.png",
+  "offers": [
+    {"@type": "Offer", "name": "Auto-hébergé", "price": "0", "priceCurrency": "EUR"},
+    {"@type": "Offer", "name": "mindyard hébergé, Base", "url": "https://mindyard.dev/fr/tarifs.html", "price": "4", "priceCurrency": "EUR",
+     "priceSpecification": {"@type": "UnitPriceSpecification", "price": "4", "priceCurrency": "EUR", "billingDuration": "P1M", "valueAddedTaxIncluded": true}}
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "inLanguage": "fr",
+  "mainEntity": [
+    {"@type": "Question", "name": "mindyard envoie-t-il mes notes quelque part ?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Auto-hébergé, non : mindyard tourne sur votre machine ou votre serveur et range tout dans un dépôt git qui vous appartient. Hébergé, vos coffres vivent sur un serveur en France, exploité par un opérateur identifié, et restent exportables en dépôts git. Dans les deux cas, vos notes ne vont qu'au client MCP que vous branchez, comme Claude."}},
+    {"@type": "Question", "name": "mindyard fait-il tourner un modèle de langage ?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Non. Le modèle reste dans votre client. Le serveur exécute et consigne : il valide les modifications, les commite et vérifie le coffre, sans raisonner sur le contenu."}},
+    {"@type": "Question", "name": "Est-ce compatible avec Obsidian ?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Oui. Un coffre, c'est du Markdown simple avec des [[wikilinks]] et un frontmatter YAML. Ouvrez-le dans Obsidian ou n'importe quel éditeur ; vos modifications y sont protégées par le même contrôle de version que celles du modèle."}},
+    {"@type": "Question", "name": "Quels clients fonctionnent avec mindyard ?",
+     "acceptedAnswer": {"@type": "Answer", "text": "Tout client MCP : Claude Desktop et Claude Code le lancent en local par stdio, Claude.ai joint un serveur déployé par un connecteur personnalisé avec connexion Google, et les clients distants utilisent un jeton bearer en HTTP streamable."}},
+    {"@type": "Question", "name": "Combien ça coûte ?",
+     "acceptedAnswer": {"@type": "Answer", "text": "L'auto-hébergement ne coûte rien : mindyard est un logiciel libre sous AGPL-3.0. mindyard hébergé, en France, coûte 4 € par mois ou 40 € par an pour 3 coffres, après 14 jours d'essai gratuit sans carte."}}
+  ]
+}
+</script>
+
+<style>
+:root{
+  --bg:#f7f5ef;--surface:#fff;--line:#dcd8cc;--text:#17241d;--muted:#4b5a51;
+  --brand:#1f4d3a;--brand-ink:#fff;--link:#1f4d3a;--accent:#b8460f;--accent-ink:#fff;
+  --code-bg:#13201a;--code-text:#e3ece5;--code-dim:#93a89b;--code-ok:#8fd4ad;--code-err:#f2a58a;
+  --radius:12px;--max:68rem;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1a15;--surface:#16251e;--line:#2a3d33;--text:#e6eee8;--muted:#a3b5aa;
+  --brand:#2f6b51;--link:#8fd4ad;--accent:#f0965a;--accent-ink:#1a0e05;--code-bg:#0a130f;
+}}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:4.5rem}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:1.0625rem/1.6 var(--sans);-webkit-text-size-adjust:100%}
+a{color:var(--link);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:4px}
+h1,h2,h3{line-height:1.2;letter-spacing:-.01em;margin:0 0 .6em}
+h1{font-size:clamp(2.1rem,5vw,3.4rem);letter-spacing:-.025em}
+h2{font-size:clamp(1.6rem,3.2vw,2.2rem)}
+h3{font-size:1.15rem}
+p{margin:0 0 1em}
+code,pre{font-family:var(--mono);font-size:.9em}
+:not(pre)>code{background:color-mix(in srgb,var(--brand) 10%,transparent);padding:.1em .35em;border-radius:5px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 1.25rem}
+.skip{position:absolute;left:-999px;top:0;background:var(--surface);padding:.6rem 1rem;z-index:10}
+.skip:focus{left:1rem;top:1rem}
+
+/* header */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:1.5rem;height:3.75rem}
+.logo{display:flex;align-items:center;gap:.55rem;font-weight:700;font-size:1.2rem;color:var(--text);text-decoration:none;letter-spacing:-.02em}
+.logo svg{width:30px;height:30px}
+.top nav{margin-left:auto}
+.top nav ul{display:flex;gap:1.25rem;list-style:none;margin:0;padding:0;align-items:center}
+.top nav a{color:var(--muted);text-decoration:none;font-size:.95rem}
+.top nav a:hover{color:var(--text)}
+.top nav .gh{color:var(--text);border:1px solid var(--line);border-radius:999px;padding:.35rem .85rem;display:inline-flex;gap:.4rem;align-items:center}
+@media (max-width:760px){.top nav li:not(:last-child):not(.lang){display:none}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.2rem;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid transparent;font-size:1rem;cursor:pointer}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{border-color:var(--line);color:var(--text);background:var(--surface)}
+.btn svg{width:18px;height:18px}
+
+/* hero */
+.hero{padding:clamp(3rem,8vw,6rem) 0 3.5rem}
+.hero .lede{font-size:clamp(1.1rem,2.2vw,1.3rem);color:var(--muted);max-width:40rem}
+.eyebrow{display:inline-block;font-size:.85rem;font-weight:600;color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent);padding:.25rem .7rem;border-radius:999px;margin-bottom:1.2rem}
+@media (prefers-color-scheme:dark){.eyebrow{color:var(--link)}}
+.ctas{display:flex;flex-wrap:wrap;gap:.75rem;margin:1.8rem 0 1rem}
+.hosted-link{font-size:.95rem;color:var(--muted)}
+
+/* code blocks */
+.term{position:relative;background:var(--code-bg);color:var(--code-text);border-radius:var(--radius);margin:0 0 1.2rem;max-width:44rem}
+.term pre{margin:0;padding:1.1rem 1.2rem;overflow-x:auto;line-height:1.55}
+.term .c{color:var(--code-dim)}
+.term .ok{color:var(--code-ok)}
+.term .err{color:var(--code-err)}
+.copy{position:absolute;top:.55rem;right:.55rem;font:600 .8rem var(--sans);color:var(--code-text);background:transparent;border:1px solid #3c5246;border-radius:6px;padding:.3rem .6rem;cursor:pointer}
+.copy:hover{background:#22352b}
+.term:has(.copy:not([hidden])) pre{padding-top:2.4rem}
+@media (max-width:480px){.term pre{font-size:.78rem}}
+
+/* sections */
+section{padding:4.5rem 0;border-top:1px solid var(--line)}
+.sub{color:var(--muted);max-width:42rem;font-size:1.1rem;margin-bottom:2.2rem}
+.grid{display:grid;gap:1.1rem;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1.4rem}
+.card p{color:var(--muted);margin:0 0 .9rem}
+.card p:last-child{margin-bottom:0}
+.card .term{margin:0;font-size:.85rem}
+.card .term pre{padding:.8rem .9rem;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* flow */
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:1rem;align-items:stretch}
+.flow .arrow{align-self:center;color:var(--muted);font-size:1.6rem}
+.flow .card{text-align:center}
+.flow .card.hub{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+@media (max-width:760px){.flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg);justify-self:center}}
+
+/* session demo */
+.demo{max-width:46rem;background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--radius) * 1.3);overflow:hidden;box-shadow:0 10px 30px -18px rgba(0,0,0,.35);position:relative}
+.demo-bar{display:flex;align-items:center;gap:.4rem;padding:.65rem 1rem;border-bottom:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+.demo-bar span{width:.7rem;height:.7rem;border-radius:50%;background:var(--line)}
+.demo-bar b{font-weight:600;margin-left:.6rem}
+.demo-log{padding:1.4rem 1.2rem .6rem;display:flex;flex-direction:column;gap:1.1rem;height:clamp(20rem,58vh,30rem);overflow-y:auto;overscroll-behavior:contain}
+.bubble{align-self:flex-end;max-width:85%;background:color-mix(in srgb,var(--brand) 12%,var(--surface));border-radius:16px 16px 4px 16px;padding:.6rem 1rem}
+.bubble p{margin:0}
+.turn .who{font-size:.8rem;font-weight:700;color:var(--muted);margin-bottom:.3rem}
+.turn p{margin:0 0 .6rem}
+.armed .stream .ghost{display:none}
+.tool{border:1px solid var(--line);border-radius:10px;margin:0 0 .6rem;padding:0;max-width:none;background:var(--bg)}
+.tool summary{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;cursor:pointer;font-size:.92rem;list-style:none}
+.tool summary::-webkit-details-marker{display:none}
+.tool summary::after{content:"▸";margin-left:.4rem;color:var(--muted)}
+.tool[open] summary::after{content:"▾"}
+.tool summary span{font-weight:600}
+.tool summary small{color:var(--muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tool summary img{border-radius:4px}
+.tool .state{margin-left:auto;width:1rem;height:1rem;border-radius:50%;display:inline-block}
+.tool .state::before{content:"✓";color:var(--link);font-style:normal;font-weight:700}
+.tool.running .state{border:2px solid var(--line);border-top-color:var(--link);animation:spin .8s linear infinite}
+.tool.running .state::before{content:""}
+.tool pre{margin:0;padding:.7rem .85rem;background:var(--code-bg);color:var(--code-text);font-size:.8rem;overflow-x:auto;border-radius:0 0 10px 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.composer{display:flex;align-items:flex-start;gap:.3rem;margin:.4rem 1rem 1rem;border:1px solid var(--line);border-radius:14px;padding:.75rem 3.2rem .75rem 1rem;min-height:4.4rem;position:relative;color:var(--text)}
+.composer .placeholder{color:var(--muted)}
+.composer .typed:not(:empty)~.placeholder{display:none}
+.composer .caret{display:none;width:2px;height:1.2em;background:var(--text);align-self:center;animation:blink 1s step-end infinite}
+.composer.typing .caret{display:inline-block}
+.composer .send{position:absolute;right:.6rem;bottom:.6rem;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted);font-weight:700}
+.composer.typing .send,.composer.ready .send{background:var(--accent);color:var(--accent-ink)}
+@keyframes blink{50%{opacity:0}}
+.armed [data-step]:not(.shown){display:none}
+.replay{position:absolute;top:.45rem;right:.7rem;font:600 .8rem var(--sans);background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:.25rem .75rem;cursor:pointer}
+.step{font-size:.95rem;color:var(--muted);margin:0 0 .5rem}
+.after{margin-top:1.6rem}
+.after .term{margin:0}
+
+/* table */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:36rem}
+th,td{text-align:left;padding:.8rem 1rem;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+thead th{font-size:.9rem;color:var(--muted)}
+td:not(:first-child),th:not(:first-child){text-align:center}
+.yes{color:var(--link);font-weight:700}
+.no{color:var(--muted)}
+
+/* quickstart */
+.steps{counter-reset:s;list-style:none;padding:0;margin:0 0 2.5rem;max-width:44rem}
+.steps>li{counter-increment:s;position:relative;padding-left:2.6rem;margin-bottom:1.4rem}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:1.8rem;height:1.8rem;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+.steps p{margin-bottom:.6rem}
+
+/* hosted */
+.hosted{background:var(--brand);color:#eef5f0;border-radius:calc(var(--radius) * 1.5);padding:clamp(1.8rem,5vw,3rem)}
+.hosted h2{color:#fff}
+.hosted p{color:#d6e6dc;max-width:40rem}
+.hosted a{color:#fff}
+.plan-list{color:#d6e6dc;max-width:40rem;padding-left:1.2rem}
+.plan-list strong{color:#fff}
+
+.wl{margin-top:1.6rem;max-width:40rem;display:grid;gap:1.2rem}
+.wl label,.wl legend{color:#fff;font-weight:600}
+.field{display:grid;gap:.4rem}
+.wl input[type=email]{font:inherit;padding:.75rem .9rem;border-radius:10px;border:1px solid #8fb3a1;background:#fff;color:#17241d;width:100%}
+.wl fieldset{border:0;padding:0;margin:0}
+.wl legend{margin-bottom:.6rem}
+.opt{font-weight:400;color:#d6e6dc}
+.prices{display:flex;flex-wrap:wrap;gap:.5rem}
+.prices label{font-weight:500;display:inline-flex;gap:.45rem;align-items:center;border:1px solid #6f9a85;border-radius:999px;padding:.4rem .85rem;cursor:pointer}
+.prices label:has(input:checked){background:#fff;color:#1f4d3a}
+.prices input,.consent input{accent-color:var(--accent);width:1.05rem;height:1.05rem;margin:0}
+.consent{font-weight:400 !important;display:flex;gap:.6rem;align-items:flex-start;color:#e3eee7 !important}
+.consent input{margin-top:.3rem;flex:none}
+.wl .btn{justify-self:start}
+.note{font-size:.9rem;margin:0}
+.hp{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.hosted{position:relative}
+
+/* faq */
+details{border-bottom:1px solid var(--line);padding:1rem 0;max-width:46rem}
+summary{cursor:pointer;font-weight:600;font-size:1.05rem}
+details p{color:var(--muted);margin:.7rem 0 0}
+
+/* footer */
+footer{border-top:1px solid var(--line);padding:2.5rem 0 3rem;color:var(--muted);font-size:.95rem}
+footer ul{list-style:none;padding:0;margin:0 0 1rem;display:flex;flex-wrap:wrap;gap:1.25rem}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="/fr/" aria-label="Accueil de mindyard">
+      <svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="20" fill="#1f4d3a"/><path d="M30 66L64 30L68 70Z" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/><g fill="#fff"><circle cx="30" cy="66" r="9.5"/><circle cx="64" cy="30" r="9.5"/><circle cx="68" cy="70" r="9.5"/></g></svg>
+      mindyard
+    </a>
+    <nav aria-label="Principale">
+      <ul>
+        <li><a href="#how">Fonctionnement</a></li>
+        <li><a href="#guarantees">Garanties</a></li>
+        <li><a href="#quickstart">Démarrage</a></li>
+        <li><a href="#hosted">Tarifs</a></li>
+        <li class="lang"><a href="/" hreflang="en" lang="en">English</a></li>
+        <li><a class="gh" href="https://github.com/floriantriclin/mindyard"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap hero">
+    <span class="eyebrow">Serveur MCP libre · v0.1</span>
+    <h1>Votre wiki LLM personnel, servi par MCP.</h1>
+    <p class="lede">Un coffre Markdown versionné dans git, que Claude lit, cherche et modifie pour vous. Le modèle écrit les pages ; mindyard veille à ce que chaque écriture soit un commit et que rien ne se perde.</p>
+    <div class="term">
+      <button class="copy" type="button" data-copy="uvx mindyard init ./data/vaults/garden --demo&#10;claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio" hidden>Copier</button>
+<pre><code><span class="c"># coffre de démonstration, puis branché sur Claude Code</span>
+uvx mindyard init ./data/vaults/garden --demo
+claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio</code></pre>
+    </div>
+    <div class="ctas">
+      <a class="btn btn-accent" href="#quickstart">Commencer</a>
+      <a class="btn btn-ghost" href="https://github.com/floriantriclin/mindyard"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 .25a.75.75 0 01.673.418l1.882 3.815 4.21.612a.75.75 0 01.416 1.279l-3.046 2.97.719 4.192a.75.75 0 01-1.088.791L8 12.347l-3.766 1.98a.75.75 0 01-1.088-.79l.72-4.194L.818 6.374a.75.75 0 01.416-1.28l4.21-.611L7.327.668A.75.75 0 018 .25z"/></svg>Une étoile sur GitHub</a>
+    </div>
+    <p class="hosted-link">Pas envie de faire tourner un serveur ? <a href="#hosted">mindyard hébergé, en France : 4 € par mois, 14 jours gratuits.</a></p>
+  </div>
+
+  <section id="why" aria-labelledby="why-h">
+    <div class="wrap">
+      <h2 id="why-h">Un wiki tenu par un modèle dérive, sauf si quelqu'un tient les comptes</h2>
+      <p class="sub">Demander à Claude d'entretenir une base de connaissances marche une semaine. Puis une page est écrasée par une copie plus ancienne, une source est « remise au propre », un lien ne mène nulle part, et plus moyen de savoir ce qui a changé ni quand. mindyard partage le travail : le modèle raisonne sur vos notes, le serveur fait respecter les règles.</p>
+      <div class="grid">
+        <div class="card"><h3>Mises à jour perdues</h3><p>Deux sessions, ou vous dans votre éditeur et Claude dans une conversation, modifient la même page. Le dernier qui écrit l'emporte, sans prévenir.</p></div>
+        <div class="card"><h3>Sources réécrites</h3><p>La matière brute que vous avez collectée est « améliorée » jusqu'à ce que plus personne ne sache ce que disait l'original.</p></div>
+        <div class="card"><h3>Aucun historique</h3><p>Des fichiers modifiés sur place ne gardent aucune trace de ce qu'a fait le modèle, ni de la façon de le défaire.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <h2 id="how-h">Comment fonctionne le serveur MCP mindyard</h2>
+      <p class="sub">Votre wiki est un dossier de fichiers Markdown dans un dépôt git. mindyard l'expose à votre client MCP par six outils. Aucun modèle ne tourne sur le serveur : il exécute et consigne, il ne raisonne pas.</p>
+      <div class="flow">
+        <div class="card"><h3>Votre coffre</h3><p>Des pages Markdown, des <code>[[wikilinks]]</code>, un frontmatter YAML, un <code>wiki.yaml</code> de règles. Un dépôt git qui vous appartient, compatible avec Obsidian.</p></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="card hub"><h3>mindyard</h3><p><code>list_wikis</code>, <code>read_page</code>, <code>list_pages</code>, <code>search_wiki</code>, <code>get_lint_report</code> et une seule voie d'écriture : <code>write_batch</code>.</p></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="card"><h3>Votre client</h3><p>Claude Desktop et Claude Code en local par stdio, Claude.ai et les autres clients MCP par HTTP.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="guarantees" aria-labelledby="guarantees-h">
+    <div class="wrap">
+      <h2 id="guarantees-h">Des garanties pour un wiki personnel dans git</h2>
+      <p class="sub">Chacune est imposée par le serveur et couverte par des tests. Le modèle ne peut pas les contourner à force d'arguments.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Chaque écriture est un commit git</h3>
+          <p>Un lot de modifications est validé en entier, puis appliqué en un seul commit. Si quoi que ce soit échoue, rien n'est écrit.</p>
+          <div class="term"><pre><code>b36c63e Add marigold, a companion for the tomato bed
+ 4 files changed, 17 insertions(+), 1 deletion(-)</code></pre></div>
+        </div>
+        <div class="card">
+          <h3>Aucune mise à jour perdue</h3>
+          <p>Modifier une page exige la version que vous avez lue. Si elle a bougé depuis, la modification est refusée et le modèle doit la relire.</p>
+          <div class="term"><pre><code><span class="err">'wiki/plants/tomato.md' changed on disk since you read it</span></code></pre></div>
+        </div>
+        <div class="card">
+          <h3>Zones d'écriture</h3>
+          <p>Les sources de <code>raw/</code> ne peuvent qu'être créées. L'index, le journal et le schéma ne peuvent pas être supprimés. <code>wiki.yaml</code> est en lecture seule pour le modèle : il ne peut écrire que la première définition d'un nouveau coffre, une seule fois, avec votre accord.</p>
+          <div class="term"><pre><code><span class="err">files under raw/ are create-only</span></code></pre></div>
+        </div>
+        <div class="card">
+          <h3>Le protocole voyage avec le serveur</h3>
+          <p>La méthode éditoriale parvient au modèle par les instructions MCP et la description des outils. Un client sans skill ni prompt personnalisé la suit quand même.</p>
+        </div>
+        <div class="card">
+          <h3>Fonctionne avec Claude.ai</h3>
+          <p>Connexion Google (OAuth) pour les connecteurs personnalisés de Claude.ai, avec une liste de comptes autorisés. Des jetons bearer pour les clients distants et les scripts. En local, Claude Desktop et Claude Code n'ont besoin ni de l'un ni de l'autre.</p>
+        </div>
+        <div class="card">
+          <h3>Un vérificateur déterministe</h3>
+          <p>Liens cassés, pages orphelines, frontmatter, et les règles que déclare votre <code>wiki.yaml</code> : champs obligatoires, listes de statuts fermées, statuts impliqués par des dates.</p>
+          <div class="term"><pre><code>plant:
+  required: [title, family]
+  status: [planned, growing, harvested]</code></pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="session" aria-labelledby="session-h">
+    <div class="wrap">
+      <h2 id="session-h">A quoi ressemble une session</h2>
+      <p class="sub">Un échange réel avec le coffre de démonstration, un jardin partagé imaginaire, dans un client de conversation où mindyard est branché. Les messages sont traduits de l'anglais ; les sorties des outils sont verbatim.</p>
+      <div class="demo" data-demo>
+        <div class="demo-bar" aria-hidden="true"><span></span><span></span><span></span><b>Conversation · mindyard branché</b></div>
+        <div class="demo-log">
+          <div class="bubble you" data-step="send"><p>Les bénévoles disent que les œillets d'Inde éloignent les pucerons des tomates. Ajoute-le au wiki du jardin.</p></div>
+          <div class="turn" data-step="group">
+            <div class="who">Claude</div>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>list_wikis</code><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>list_wikis()
+→ [{"id": "garden", "label": "Garden", "description": "Plants, practices
+   and events of the Harbor Lane community garden."}]</code></pre>
+            </details>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>read_page</code><small>schema.md</small><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>read_page(wiki="garden", path="schema.md")
+→ version de3cc0606bd87d75, 20 lines
+  ...
+  - wiki/plants/: one page per crop (entity_kind: plant).
+  - A plant's status is one of: planned, growing, harvested, retired.</code></pre>
+            </details>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>search_wiki</code><small>marigold</small><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>search_wiki(wiki="garden", query="marigold")
+→ []</code></pre>
+            </details>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>read_page</code><small>tomato.md</small><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>read_page(wiki="garden", path="wiki/plants/tomato.md", raw=True)
+→ version 45ab73651af99a31, 14 lines</code></pre>
+            </details>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>read_page</code><small>index.md</small><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>read_page(wiki="garden", path="index.md", raw=True)
+→ version d63489e2037083f8, 11 lines</code></pre>
+            </details>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>read_page</code><small>log.md</small><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>read_page(wiki="garden", path="log.md", raw=True)
+→ version 1562193c679c5233, 6 lines</code></pre>
+            </details>
+            <p class="stream" data-step="reply"><span class="ghost">Il n'y a pas encore de page Marigold. Je la crée comme plante prévue, comme le demande le schéma, je la relie depuis Tomato, et je l'ajoute à l'index et au journal, le tout en un seul lot. J'y vais ?</span><span class="live" aria-hidden="true"></span></p>
+          </div>
+          <div class="bubble you" data-step="send"><p>Vas-y.</p></div>
+          <div class="turn" data-step="group">
+            <div class="who">Claude</div>
+            <details class="tool" data-step="tool">
+              <summary><img src="/icon.svg" alt="" width="18" height="18"><span>mindyard</span><code>write_batch</code><small>4 edits</small><i class="state" aria-hidden="true"></i></summary>
+              <pre><code>write_batch(wiki="garden", message="Add marigold, a companion for the tomato bed", edits=[
+  {op: "create",  path: "wiki/plants/marigold.md", ...},
+  {op: "replace", path: "wiki/plants/tomato.md", expected_version: "45ab73651af99a31", ...},
+  {op: "replace", path: "index.md", expected_version: "d63489e2037083f8", ...},
+  {op: "replace", path: "log.md", expected_version: "1562193c679c5233", ...}])
+→ {"commit": "b36c63e", "applied": [4 ops]}</code></pre>
+            </details>
+            <p class="stream" data-step="reply"><span class="ghost">C'est fait, en un seul commit, b36c63e : une nouvelle page Marigold, un lien depuis Tomato, et des entrées dans l'index et le journal. Si l'une des quatre modifications avait échoué, aucune n'aurait été écrite.</span><span class="live" aria-hidden="true"></span></p>
+          </div>
+        </div>
+        <div class="composer" aria-hidden="true"><span class="typed"></span><span class="caret"></span><span class="placeholder">Répondre…</span><span class="send">↑</span></div>
+        <button class="replay" type="button" hidden>Rejouer</button>
+      </div>
+      <div class="grid after">
+        <div>
+          <p class="step">Dans votre terminal, le lot est un seul commit :</p>
+          <div class="term"><pre><code>$ git log -1 --stat
+b36c63e Add marigold, a companion for the tomato bed
+ index.md                |  1 +
+ log.md                  |  3 +++
+ wiki/plants/marigold.md | 12 ++++++++++++
+ wiki/plants/tomato.md   |  2 +-
+ 4 files changed, 17 insertions(+), 1 deletion(-)</code></pre></div>
+        </div>
+        <div>
+          <p class="step">Une modification ultérieure, bâtie sur l'ancienne version, est refusée au lieu d'effacer celle-ci :</p>
+          <div class="term"><pre><code><span class="err">'wiki/plants/tomato.md' changed on disk since you
+read it (your version 45ab73651af99a31 is stale).
+Re-read the page to get its current content and
+version, then rebuild the edit on that content
+and retry.</span></code></pre></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-h">
+    <div class="wrap">
+      <h2 id="compare-h">Comparé à un serveur MCP de fichiers</h2>
+      <p class="sub">Un serveur de fichiers générique laisse le modèle lire et écrire du Markdown. mindyard y ajoute le contrat qui garde cohérent un wiki appelé à durer.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Fonction</th><th scope="col">mindyard</th><th scope="col">Serveur MCP de fichiers</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Plusieurs modifications appliquées d'un bloc, en un commit git</th><td class="yes">Oui</td><td class="no">Non</td></tr>
+            <tr><th scope="row">Modifications périmées refusées (concurrence optimiste)</th><td class="yes">Oui</td><td class="no">Non</td></tr>
+            <tr><th scope="row">Sources en création seule, index et journal non supprimables</th><td class="yes">Oui</td><td class="no">Non</td></tr>
+            <tr><th scope="row">Méthode éditoriale envoyée au client par le serveur</th><td class="yes">Oui</td><td class="no">Non</td></tr>
+            <tr><th scope="row">Vérificateur piloté par un schéma propre à chaque coffre</th><td class="yes">Oui</td><td class="no">Non</td></tr>
+            <tr><th scope="row">Connexion OAuth pour les connecteurs personnalisés de Claude.ai</th><td class="yes">Oui</td><td class="no">Selon le serveur</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart" aria-labelledby="quickstart-h">
+    <div class="wrap">
+      <h2 id="quickstart-h">Démarrage rapide : une base de connaissances pour Claude en deux commandes</h2>
+      <p class="sub">Il vous faut <a href="https://docs.astral.sh/uv/">uv</a>, qui récupère Python 3.12 au besoin, et git : chaque écriture est un commit. Sous Windows, installez d'abord <a href="https://git-scm.com/download/win">Git for Windows</a>. <code>pip install mindyard</code> fonctionne aussi.</p>
+      <ol class="steps">
+        <li>
+          <p><strong>Créez un coffre.</strong> Sans <code>--demo</code>, il est vide : Claude vous proposera de le définir avec vous (à quoi il sert, les sortes de pages, les champs obligatoires).</p>
+          <div class="term"><button class="copy" type="button" data-copy="uvx mindyard init ./data/vaults/garden --demo" hidden>Copier</button><pre><code>uvx mindyard init ./data/vaults/garden --demo</code></pre></div>
+        </li>
+        <li>
+          <p><strong>Branchez Claude Code.</strong> Il lance mindyard lui-même, par stdio : ni port, ni jeton.</p>
+          <div class="term"><button class="copy" type="button" data-copy="claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio" hidden>Copier</button><pre><code>claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio</code></pre></div>
+        </li>
+      </ol>
+      <div class="grid">
+        <div class="card"><h3>Claude.ai</h3><p>Déployez derrière TLS avec <code>MINDYARD_AUTH=google</code> et une liste de comptes autorisés, puis ajoutez l'URL comme connecteur personnalisé. <a href="https://github.com/floriantriclin/mindyard/blob/main/docs/deploy-vps.md">Guide pas à pas pour un VPS</a> (en anglais). Ou passez-vous de serveur avec <a href="#hosted">mindyard hébergé</a>.</p></div>
+        <div class="card"><h3>Claude Desktop</h3><p>La même commande dans <code>claude_desktop_config.json</code> : <code>uvx</code> avec <code>mindyard serve --stdio</code>, et <code>MINDYARD_DATA_ROOT</code> dans son environnement.</p></div>
+        <div class="card"><h3>Clients distants et scripts</h3><p><code>MINDYARD_AUTH=bearer</code>, puis <code>mindyard token new laptop</code> affiche un jeton une seule fois. Seule son empreinte est conservée.</p></div>
+        <div class="card"><h3>Docker</h3><p>Un <code>compose.example.yaml</code> est fourni dans le dépôt. Placez un proxy inverse TLS devant.</p></div>
+      </div>
+      <p style="margin-top:1.5rem"><a href="https://github.com/floriantriclin/mindyard#readme">Documentation complète dans le README</a> (en anglais)</p>
+    </div>
+  </section>
+
+  <section id="hosted" aria-labelledby="hosted-h">
+    <div class="wrap">
+      <div class="hosted">
+        <h2 id="hosted-h">mindyard hébergé, en France</h2>
+        <p>Pour qui préfère ne pas faire tourner de serveur et veut savoir où vivent ses notes : hébergé en France par un opérateur identifié, chaque changement consigné dans git, et votre wiki toujours à vous, à emporter sous forme de dépôt à cloner.</p>
+        <ul class="plan-list">
+          <li><strong>Base, 4 € par mois ou 40 € par an</strong> : 3 coffres, 500 Mo de stockage, historique compris.</li>
+          <li><strong>Extension, 3 € par mois ou 30 € par an</strong> : 5 coffres de plus chacune, autant que nécessaire.</li>
+          <li><strong>14 jours d'essai gratuit</strong>, sans carte. TVA comprise dans l'Union européenne ; vendu par notre revendeur Paddle.</li>
+        </ul>
+        <p><a href="/fr/tarifs.html">Tarifs complets, règles d'essai et de résiliation</a></p>
+        <p>Ouverture prochaine. Laissez votre adresse pour être prévenu.</p>
+        <form class="wl" method="post" action="/api/waitlist">
+          <input type="hidden" name="lang" value="fr">
+          <div class="field">
+            <label for="wl-email">Adresse électronique</label>
+            <input id="wl-email" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="vous@exemple.fr">
+          </div>
+          <fieldset>
+            <legend>Combien paieriez-vous par mois ? <span class="opt">(facultatif)</span></legend>
+            <div class="prices">
+              <label><input type="radio" name="price" value="lt3"> Moins de 3 €</label>
+              <label><input type="radio" name="price" value="3to6"> De 3 à 6 €</label>
+              <label><input type="radio" name="price" value="6to10"> De 6 à 10 €</label>
+              <label><input type="radio" name="price" value="gt10"> Plus de 10 €</label>
+              <label><input type="radio" name="price" value="none"> Je ne paierais pas</label>
+            </div>
+          </fieldset>
+          <div class="hp" aria-hidden="true">
+            <label for="wl-website">Laissez ce champ vide</label>
+            <input id="wl-website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <label class="consent"><input type="checkbox" name="consent" value="yes" required> <span>Conserver mon adresse pour me prévenir de l'ouverture de la version hébergée, et pour rien d'autre. Elle est supprimée au plus tard 12 mois après. <a href="/fr/confidentialite.html">Politique de confidentialité</a></span></label>
+          <button class="btn btn-accent" type="submit">M'inscrire sur la liste d'attente</button>
+          <p class="note">Un seul courriel à l'ouverture, pas de lettre d'information. Aucun courriel de confirmation n'est envoyé.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>mindyard envoie-t-il mes notes quelque part ?</summary><p>Auto-hébergé, non : mindyard tourne sur votre machine ou votre serveur et range tout dans un dépôt git qui vous appartient. Hébergé, vos coffres vivent sur un serveur en France, exploité par un opérateur identifié, et restent exportables en dépôts git. Dans les deux cas, vos notes ne vont qu'au client MCP que vous branchez, comme Claude.</p></details>
+      <details><summary>mindyard fait-il tourner un modèle de langage ?</summary><p>Non. Le modèle reste dans votre client. Le serveur exécute et consigne : il valide les modifications, les commite et vérifie le coffre, sans raisonner sur le contenu.</p></details>
+      <details><summary>Est-ce compatible avec Obsidian ?</summary><p>Oui. Un coffre, c'est du Markdown simple avec des <code>[[wikilinks]]</code> et un frontmatter YAML. Ouvrez-le dans Obsidian ou n'importe quel éditeur ; vos modifications y sont protégées par le même contrôle de version que celles du modèle.</p></details>
+      <details><summary>Quels clients fonctionnent avec mindyard ?</summary><p>Tout client MCP : Claude Desktop et Claude Code le lancent en local par stdio, Claude.ai joint un serveur déployé par un connecteur personnalisé avec connexion Google, et les clients distants utilisent un jeton bearer en HTTP streamable.</p></details>
+      <details><summary>Puis-je tenir plusieurs wikis ?</summary><p>Oui. Chaque répertoire de <code>vaults/</code> qui contient un <code>wiki.yaml</code> est servi comme un wiki à part, et le modèle en choisit un par opération.</p></details>
+      <details><summary>Combien ça coûte ?</summary><p>L'auto-hébergement ne coûte rien : mindyard est un logiciel libre sous AGPL-3.0. mindyard hébergé, en France, coûte 4 € par mois ou 40 € par an pour 3 coffres, après 14 jours d'essai gratuit sans carte ; voir les <a href="/fr/tarifs.html">tarifs</a>.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul>
+      <li><a href="https://github.com/floriantriclin/mindyard">GitHub</a></li>
+      <li><a href="https://pypi.org/project/mindyard/">PyPI</a></li>
+      <li><a href="https://github.com/floriantriclin/mindyard/blob/main/LICENSE">Licence (AGPL-3.0)</a></li>
+      <li><a href="https://github.com/floriantriclin/mindyard/blob/main/SECURITY.md">Sécurité</a></li>
+      <li><a href="/fr/tarifs.html">Tarifs</a></li>
+      <li><a href="/fr/conditions.html">Conditions</a></li>
+      <li><a href="/fr/remboursement.html">Remboursement</a></li>
+      <li><a href="/fr/confidentialite.html">Confidentialité</a></li>
+      <li><a href="/fr/mentions-legales.html">Mentions légales</a></li>
+      <li><a href="mailto:hello@mindyard.dev">Contact</a></li>
+      <li><a href="/" hreflang="en" lang="en">English</a></li>
+    </ul>
+    <p>mindyard est un logiciel libre. Claude est une marque d'Anthropic ; mindyard n'est pas affilié à Anthropic.</p>
+  </div>
+</footer>
+
+<script>
+for (const b of document.querySelectorAll(".copy")) {
+  if (!navigator.clipboard) continue;
+  b.hidden = false;
+  b.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(b.dataset.copy);
+    b.textContent = "Copié";
+    setTimeout(() => { b.textContent = "Copier"; }, 1500);
+  });
+}
+// Session demo: types the prompts, then reveals the replies and tool calls in order.
+// Every message is in the HTML from the start (indexable, readable without JavaScript);
+// the frame has a fixed height and scrolls like a chat, so nothing below it moves.
+const demo = document.querySelector("[data-demo]");
+if (demo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const steps = [...demo.querySelectorAll("[data-step]")];
+  const composer = demo.querySelector(".composer");
+  const typed = composer.querySelector(".typed");
+  const replay = demo.querySelector(".replay");
+  const log = demo.querySelector(".demo-log");
+  const follow = () => { log.scrollTop = log.scrollHeight; };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let run = 0;
+
+  const reset = () => {
+    demo.classList.add("armed");
+    for (const s of steps) s.classList.remove("shown", "running");
+    for (const l of demo.querySelectorAll(".live")) l.textContent = "";
+    for (const t of demo.querySelectorAll(".tool")) t.open = false;
+    typed.textContent = "";
+    composer.className = "composer";
+    log.scrollTop = 0;
+  };
+
+  const play = async () => {
+    const id = ++run;
+    const alive = () => id === run;
+    reset();
+    replay.hidden = true;
+    await sleep(500);
+    for (const step of steps) {
+      if (!alive()) return;
+      const kind = step.dataset.step;
+      if (kind === "send") {
+        const text = step.textContent.trim();
+        composer.classList.add("typing");
+        for (const ch of text) {
+          if (!alive()) return;
+          typed.textContent += ch;
+          await sleep(28 + Math.random() * 40);
+        }
+        composer.className = "composer ready";
+        await sleep(350);
+        typed.textContent = "";
+        composer.className = "composer";
+        step.classList.add("shown");
+        follow();
+        await sleep(700);
+      } else if (kind === "group") {
+        step.classList.add("shown");
+        follow();
+      } else if (kind === "tool") {
+        step.classList.add("shown", "running");
+        follow();
+        await sleep(650 + Math.random() * 500);
+        step.classList.remove("running");
+        await sleep(200);
+      } else {
+        step.classList.add("shown");
+        follow();
+        const live = step.querySelector(".live");
+        if (!live) continue;
+        const words = step.querySelector(".ghost").textContent.split(" ");
+        for (let i = 0; i < words.length; i++) {
+          if (!alive()) return;
+          live.textContent = words.slice(0, i + 1).join(" ");
+          follow();
+          await sleep(45 + Math.random() * 45);
+        }
+        await sleep(600);
+      }
+    }
+    if (alive()) replay.hidden = false;
+  };
+
+  reset();
+  replay.addEventListener("click", play);
+  new IntersectionObserver((entries, obs) => {
+    if (entries.some((e) => e.isIntersecting)) {
+      obs.disconnect();
+      play();
+    }
+  }, { threshold: 0.6 }).observe(demo);
+}
+</script>
+</body>
+</html>

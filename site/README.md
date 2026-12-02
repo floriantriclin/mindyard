@@ -7,8 +7,9 @@ Styles and the copy-button script are inlined so the page renders in one request
 index.html             the page (SEO meta, Open Graph, JSON-LD, waitlist form)
 thanks.html            waitlist confirmation
 pricing.html, terms.html, refunds.html, privacy.html, legal.html
-fr/                    French versions: tarifs, conditions, remboursement,
-                       confidentialite, mentions-legales (linked by hreflang)
+fr/                    French versions: index (the landing page), merci, tarifs,
+                       conditions, remboursement, confidentialite, mentions-legales
+                       (linked by hreflang)
 waitlist/waitlist.py   the form endpoint, standard library only (tests in tests/)
 404.html               not-found page, noindex
 robots.txt, sitemap.xml
@@ -41,8 +42,10 @@ optional price bracket, the date and the consent version: no IP address, no cook
 If the form or its retention changes, update `privacy.html`, `fr/confidentialite.html`
 and `CONSENT_VERSION`.
 
-The legal pages exist in English and French and must say the same thing: change
-both. Placeholders in square brackets (`[SIRET]`, `[ADRESSE]`, ...) must be filled
+The landing page and the legal pages exist in English and French and must say the
+same thing: change both. `fr/index.html` shares its styles and scripts with `index.html`
+verbatim; only the text differs. The French form sends `lang=fr`, which sends the
+endpoint's redirect to `fr/merci.html` and its error page in French. Placeholders in square brackets (`[SIRET]`, `[ADRESSE]`, ...) must be filled
 before deploying: `grep -rn '\[[A-ZÉ][A-ZÉ ]*\]' site/*.html site/fr/` must print nothing.
 
 `site/` is excluded from the source distribution. The deployment itself is not part

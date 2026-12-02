@@ -115,3 +115,15 @@ def test_counts_separate_declared_prices_from_refusals(wl: ModuleType, tmp_path:
         wl.record(conn, email, price)
     c = wl.counts(conn)
     assert (c["signups"], c["priced"], c["none"], c["unanswered"]) == (4, 2, 1, 1)
+
+
+def test_french_form_gets_french_pages(server: tuple[int, Path]) -> None:
+    port, db = server
+    status, location, _ = post(port, {**VALID, "lang": "fr"})
+    assert (status, location) == (303, "/fr/merci.html")
+    assert rows(db) == [("ada@example.org", "3to6")]
+    status, location, _ = post(port, {**VALID, "lang": "fr", "website": "x"})
+    assert (status, location) == (303, "/fr/merci.html")
+    status, _, body = post(port, {**VALID, "lang": "fr", "consent": ""})
+    assert status == 400
+    assert 'lang="fr"' in body and "case de consentement" in body and "/fr/#hosted" in body
