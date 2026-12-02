@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarifs · mindyard</title>
+<meta name="description" content="mindyard hébergé : 4 € par mois pour 3 coffres, essai gratuit de 14 jours sans carte, votre wiki toujours exportable en dépôt git.">
+<link rel="canonical" href="https://mindyard.dev/fr/tarifs.html">
+<link rel="alternate" hreflang="en" href="https://mindyard.dev/pricing.html">
+<link rel="alternate" hreflang="fr" href="https://mindyard.dev/fr/tarifs.html">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f7f5ef;--surface:#fff;--text:#17241d;--muted:#4b5a51;--link:#1f4d3a;--line:#dcd8cc;--brand:#1f4d3a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a15;--surface:#15241d;--text:#e6eee8;--muted:#a3b5aa;--link:#8fd4ad;--line:#2a3d33}}
+body{margin:0;background:var(--bg);color:var(--text);font:1.0625rem/1.65 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:44rem;margin:0 auto;padding:2.5rem 1.25rem 3rem}
+a{color:var(--link);text-underline-offset:.2em}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:2rem}
+.home{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;color:var(--text);text-decoration:none}
+.home svg{width:26px;height:26px}
+.lang{font-size:.95rem}
+h1{line-height:1.2;font-size:2rem;margin:0 0 1rem}
+h2{font-size:1.2rem;margin:2.2rem 0 .5rem}
+h3{font-size:1.05rem;margin:1.4rem 0 .3rem}
+p,li,td{color:var(--muted)}
+strong{color:var(--text)}
+table{border-collapse:collapse;width:100%;margin:.8rem 0 1rem;font-size:.97rem}
+th,td{text-align:left;padding:.55rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text)}
+.plans{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));margin:1.2rem 0}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.3rem}
+.plan h2{margin:0 0 .3rem}
+.price{font-size:1.9rem;font-weight:700;color:var(--text);margin:.2rem 0}
+.price small{font-size:1rem;font-weight:500;color:var(--muted)}
+.plan ul{padding-left:1.1rem;margin:.6rem 0 0}
+.cta{display:inline-block;margin-top:.6rem;background:var(--brand);color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:.6rem 1.2rem}
+.note{font-size:.95rem}
+footer{max-width:44rem;margin:0 auto;padding:1.5rem 1.25rem 3rem;border-top:1px solid var(--line);font-size:.95rem}
+footer ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:1.1rem}
+:focus-visible{outline:3px solid #b8460f;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><a class="home" href="/" aria-label="Accueil de mindyard"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="20" fill="#1f4d3a"/><path d="M30 66L64 30L68 70Z" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/><g fill="#fff"><circle cx="30" cy="66" r="9.5"/><circle cx="64" cy="30" r="9.5"/><circle cx="68" cy="70" r="9.5"/></g></svg>mindyard</a><a class="lang" href="/pricing.html" hreflang="en" lang="en">English</a></div>
+<h1>Tarifs de mindyard hébergé</h1>
+<p>Vos wikis Markdown, versionnés dans git et hébergés en France, prêts pour Claude.ai en cinq minutes : connexion Google, un coffre, un connecteur. Le serveur auto-hébergé reste un logiciel libre.</p>
+
+<div class="plans">
+<section class="plan" aria-labelledby="base-h">
+<h2 id="base-h">Base</h2>
+<p class="price">4 € <small>/ mois</small></p>
+<p>ou 40 € par an</p>
+<ul>
+<li>3 coffres</li>
+<li>500 Mo de stockage, historique compris</li>
+<li>fichiers jusqu'à 20 Mo dans <code>raw/</code></li>
+<li>export à tout moment : les pages en zip, tout l'historique en bundle git</li>
+</ul>
+</section>
+<section class="plan" aria-labelledby="ext-h">
+<h2 id="ext-h">Extension</h2>
+<p class="price">3 € <small>/ mois</small></p>
+<p>ou 30 € par an, en plus de la Base</p>
+<ul>
+<li>5 coffres de plus chacune</li>
+<li>autant que nécessaire, jusqu'à 20</li>
+<li>même période de facturation que la Base</li>
+<li>le stockage reste de 500 Mo par compte</li>
+</ul>
+</section>
+</div>
+
+<p class="note">Prix TTC dans l'Union européenne. Ailleurs, des taxes locales peuvent s'ajouter au paiement ; le prix affiché au paiement est celui que vous payez. La commande est assurée par notre revendeur en ligne <a href="https://www.paddle.com/">Paddle.com</a>, vendeur officiel (merchant of record) de toutes les commandes : Paddle encaisse, facture, gère les taxes et répond aux questions de facturation.</p>
+
+<p><a class="cta" href="/#hosted">Ouverture prochaine : liste d'attente</a></p>
+
+<h2>Essai gratuit</h2>
+<p>14 jours, sans carte, un essai par compte Google. Tout fonctionne pendant l'essai. Sans abonnement :</p>
+<ul>
+<li>à la fin de l'essai, vos coffres passent en <strong>lecture seule</strong> ;</li>
+<li>7 jours plus tard, votre assistant n'y accède plus ; le portail reste ouvert pour l'export ;</li>
+<li>30 jours après la fin de l'essai, vos coffres sont <strong>supprimés</strong>.</li>
+</ul>
+<p>S'abonner avant la suppression rétablit tout.</p>
+
+<h2>En cas d'échec de paiement</h2>
+<p>L'écriture reste possible 14 jours pendant les nouvelles tentatives de prélèvement, puis vos coffres passent en lecture seule. Si le paiement échoue encore à la fin de la période de relance de Paddle, l'abonnement est annulé et les règles ci-dessous s'appliquent.</p>
+
+<h2>En cas de résiliation</h2>
+<p>Résiliez à tout moment depuis le portail. Le compte reste pleinement actif jusqu'à la fin de la période payée. Vos coffres passent ensuite en lecture seule, restent exportables 30 jours, puis sont supprimés.</p>
+
+<h2>Changer de formule</h2>
+<p>Ajouter ou retirer des extensions prend effet aussitôt, facturé ou crédité au prorata du reste de la période. Impossible de descendre sous le nombre de coffres existants : supprimez d'abord des coffres.</p>
+
+<h2>Supprimer son compte</h2>
+<p>La suppression du compte depuis le portail est immédiate et définitive : l'abonnement est annulé sur-le-champ et vos coffres sont effacés, sans remboursement automatique. Exportez d'abord. Voir la <a href="/fr/remboursement.html">politique de remboursement</a>.</p>
+
+<h2>Adresses</h2>
+<ul>
+<li>Portail : <a href="https://app.mindyard.dev/">app.mindyard.dev</a></li>
+<li>URL du connecteur pour Claude.ai : <code>https://mcp.mindyard.dev/mcp</code></li>
+</ul>
+<p>L'ajout d'un connecteur personnalisé dépend de votre offre Claude.ai : vérifiez ce qu'elle permet avant de vous abonner. Règles complètes dans les <a href="/fr/conditions.html">conditions d'utilisation</a>.</p>
+</main>
+<footer>
+<ul><li><a href="/fr/tarifs.html">Tarifs</a></li><li><a href="/fr/conditions.html">Conditions</a></li><li><a href="/fr/remboursement.html">Remboursement</a></li><li><a href="/fr/confidentialite.html">Confidentialité</a></li><li><a href="/fr/mentions-legales.html">Mentions légales</a></li><li><a href="mailto:hello@mindyard.dev">Contact</a></li></ul>
+</footer>
+</body>
+</html>

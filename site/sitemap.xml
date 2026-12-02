@@ -2,14 +2,46 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://mindyard.dev/</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/pricing.html</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/terms.html</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/refunds.html</loc>
+    <lastmod>2026-12-02</lastmod>
   </url>
   <url>
     <loc>https://mindyard.dev/privacy.html</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-02</lastmod>
   </url>
   <url>
     <loc>https://mindyard.dev/legal.html</loc>
-    <lastmod>2026-11-11</lastmod>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/fr/tarifs.html</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/fr/conditions.html</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/fr/remboursement.html</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/fr/confidentialite.html</loc>
+    <lastmod>2026-12-02</lastmod>
+  </url>
+  <url>
+    <loc>https://mindyard.dev/fr/mentions-legales.html</loc>
+    <lastmod>2026-12-02</lastmod>
   </url>
 </urlset>
