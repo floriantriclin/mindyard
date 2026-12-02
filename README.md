@@ -105,7 +105,7 @@ Claude.ai custom connectors accept static headers for some accounts only; OAuth
 |---|---|---|
 | `MINDYARD_DATA_ROOT` | (required) | holds `vaults/`, `tokens.yaml`, `state/` |
 | `MINDYARD_AUTH` | `none` | `none`, `bearer`, `google` |
-| `MINDYARD_TENANCY` | `single` | `mapped`: several tenants, see below |
+| `MINDYARD_TENANCY` | `single` | `mapped` or `registry`: several tenants, see below |
 | `MINDYARD_HOST`, `MINDYARD_PORT`, `MINDYARD_PATH` | `127.0.0.1`, `8787`, `/mcp` | |
 | `MINDYARD_BASE_URL` | | public URL, for OAuth |
 | `MINDYARD_ALLOWED_EMAILS` | | comma-separated, verified emails only |
@@ -118,6 +118,20 @@ cache: deleting it signs every client out.
 (issuer and subject, never the email) to tenants, whose vaults live under
 `tenants/<tenant>/`. A caller only ever sees its own tenant's wikis; no tool
 takes a tenant argument.
+
+With `MINDYARD_TENANCY=registry`, the same mapping lives in `registry.sqlite`,
+which can change while the server runs: no restart to add a tenant, a member or a
+vault. The server only reads it; manage it with `mindyard tenant`:
+
+```bash
+mindyard tenant init
+mindyard tenant add alice
+mindyard tenant member-add alice https://accounts.google.com 1234567890
+mindyard init "$MINDYARD_DATA_ROOT/tenants/alice/notes"
+mindyard tenant touch alice    # reload alice's vaults in the running server
+```
+
+A refused caller's issuer and subject are logged, for the operator to map.
 
 ## Docker
 

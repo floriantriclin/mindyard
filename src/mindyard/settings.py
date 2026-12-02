@@ -10,6 +10,7 @@ Layout under ``MINDYARD_DATA_ROOT``:
 
 - ``vaults/<wiki>/``: the vaults, in single-tenant mode;
 - ``tenants.yaml`` and ``tenants/<tenant>/<wiki>/``: in mapped mode;
+- ``registry.sqlite`` and ``tenants/<tenant>/<wiki>/``: in registry mode;
 - ``tokens.yaml``: bearer token digests;
 - ``state/``: OAuth proxy state (client registrations, tokens). Not a cache:
   deleting it signs every client out.
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-Tenancy = Literal["single", "mapped"]
+Tenancy = Literal["single", "mapped", "registry"]
 AuthName = Literal["none", "bearer", "google"]
 
 _GOOGLE_VARS = ("MINDYARD_GOOGLE_CLIENT_ID", "MINDYARD_GOOGLE_CLIENT_SECRET", "MINDYARD_BASE_URL")
@@ -100,7 +101,7 @@ class Settings:
         )
         settings = cls(
             data_root=Path(data_root).expanduser(),
-            tenancy=_choice(env, "MINDYARD_TENANCY", "single", ("single", "mapped")),
+            tenancy=_choice(env, "MINDYARD_TENANCY", "single", ("single", "mapped", "registry")),
             auth=_choice(env, "MINDYARD_AUTH", "none", ("none", "bearer", "google")),
             host=get("MINDYARD_HOST") or "127.0.0.1",
             port=port,
@@ -121,8 +122,10 @@ class Settings:
                 f"MINDYARD_AUTH=none with MINDYARD_HOST={self.host}: an unauthenticated server may "
                 "only listen on loopback. Pick an auth backend, or bind to 127.0.0.1."
             )
-        if self.auth == "none" and self.tenancy == "mapped":
-            raise SettingsError("MINDYARD_TENANCY=mapped needs an auth backend to identify callers")
+        if self.auth == "none" and self.tenancy != "single":
+            raise SettingsError(
+                f"MINDYARD_TENANCY={self.tenancy} needs an auth backend to identify callers"
+            )
         if self.auth == "google":
             values = (self.google_client_id, self.google_client_secret, self.base_url)
             missing = [name for name, v in zip(_GOOGLE_VARS, values, strict=True) if not v]

@@ -35,6 +35,7 @@ def test_defaults_are_local_and_unauthenticated() -> None:
         ({}, "MINDYARD_DATA_ROOT"),
         ({**BASE, "MINDYARD_HOST": "0.0.0.0"}, "loopback"),
         ({**BASE, "MINDYARD_TENANCY": "mapped"}, "needs an auth backend"),
+        ({**BASE, "MINDYARD_TENANCY": "registry"}, "needs an auth backend"),
         ({**BASE, "MINDYARD_AUTH": "ldap"}, "expected one of"),
         ({**BASE, "MINDYARD_PORT": "http"}, "not a port"),
         ({**GOOGLE, "MINDYARD_GOOGLE_CLIENT_SECRET": ""}, "MINDYARD_GOOGLE_CLIENT_SECRET"),
@@ -58,8 +59,9 @@ def test_google_with_allowlist() -> None:
     assert s.base_url == "https://wiki.example.org"
 
 
-def test_google_mapped_needs_no_allowlist() -> None:
-    assert Settings.from_env({**GOOGLE, "MINDYARD_TENANCY": "mapped"}).tenancy == "mapped"
+@pytest.mark.parametrize("tenancy", ["mapped", "registry"])
+def test_google_with_tenants_needs_no_allowlist(tenancy: str) -> None:
+    assert Settings.from_env({**GOOGLE, "MINDYARD_TENANCY": tenancy}).tenancy == tenancy
 
 
 def test_bearer_may_listen_publicly() -> None:

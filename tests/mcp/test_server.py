@@ -18,7 +18,14 @@ from mindyard.auth import AllowAll, AllowAuthenticated, EmailAllowlist, NoAuth
 from mindyard.identity import Identity
 from mindyard.init import init_vault
 from mindyard.mcp import build_server
-from mindyard.tenancy import SingleTenantResolver, load_mapped_resolver, load_tenant
+from mindyard.tenancy import (
+    REGISTRY_FILE,
+    Registry,
+    RegistryTenantResolver,
+    SingleTenantResolver,
+    load_mapped_resolver,
+    load_tenant,
+)
 from tests.conftest import git_init, make_wiki
 
 ISSUER = "https://issuer.example"
@@ -161,6 +168,25 @@ async def test_unknown_caller_cannot_even_list_tools(
     with pytest.raises(Exception, match=DENIED):
         async with Client(server) as client:
             await client.list_tools()
+
+
+async def test_registry_tenant_gains_a_vault_without_restart(tmp_path: Path) -> None:
+    registry = Registry.create(tmp_path / REGISTRY_FILE)
+    registry.add_tenant("alice")
+    registry.add_member("alice", ISSUER, "a")
+    backend = FakeBackend(Identity(ISSUER, "a"))
+    server = build_server(
+        backend, AllowAuthenticated(), RegistryTenantResolver(tmp_path), telemetry=False
+    )
+    async with Client(server) as client:
+        assert _data(await client.call_tool("list_wikis", {})) == []
+        _vault(tmp_path / "tenants" / "alice", "notes", "Alice")
+        registry.touch("alice")
+        wikis = _data(await client.call_tool("list_wikis", {}))
+        assert [w["id"] for w in wikis] == ["notes"]
+        registry.remove_member(ISSUER, "a")
+        with pytest.raises(ToolError, match="Access denied"):
+            await client.call_tool("list_wikis", {})
 
 
 async def test_policy_refusal_happens_before_tenant_lookup(tmp_path: Path) -> None:

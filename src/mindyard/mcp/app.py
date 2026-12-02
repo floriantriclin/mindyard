@@ -26,6 +26,7 @@ from mindyard.auth import (
 )
 from mindyard.settings import Settings, SettingsError
 from mindyard.tenancy import (
+    RegistryTenantResolver,
     SingleTenantResolver,
     TenantResolver,
     load_mapped_resolver,
@@ -73,6 +74,8 @@ def build_policy(settings: Settings) -> AccessPolicy:
 def build_resolver(settings: Settings) -> TenantResolver:
     if settings.tenancy == "mapped":
         return load_mapped_resolver(settings.data_root)
+    if settings.tenancy == "registry":
+        return RegistryTenantResolver(settings.data_root)
     return SingleTenantResolver(load_tenant("default", settings.vaults_dir))
 
 

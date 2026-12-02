@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The ``mindyard`` command line: init, serve, lint, token."""
+"""The ``mindyard`` command line: init, serve, lint, token, tenant."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def _cmd_init(args: argparse.Namespace) -> int:
 def _cmd_serve(args: argparse.Namespace) -> int:
     from mindyard.mcp import run
     from mindyard.settings import Settings, SettingsError
-    from mindyard.tenancy import TenantConfigError
+    from mindyard.tenancy import RegistryError, TenantConfigError
 
     env = dict(os.environ)
     for flag, name in (
@@ -44,7 +44,7 @@ def _cmd_serve(args: argparse.Namespace) -> int:
             env[name] = str(value)
     try:
         run(Settings.from_env(env), "stdio" if args.stdio else "http")
-    except (SettingsError, TenantConfigError) as exc:
+    except (SettingsError, TenantConfigError, RegistryError) as exc:
         print(f"mindyard serve: {exc}", file=sys.stderr)
         return 2
     return 0
@@ -94,6 +94,42 @@ def _cmd_token(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tenant(args: argparse.Namespace) -> int:
+    from mindyard.tenancy import REGISTRY_FILE, Registry, RegistryError
+
+    data_root = args.data_root or os.environ.get("MINDYARD_DATA_ROOT")
+    if not data_root:
+        print("mindyard tenant: set MINDYARD_DATA_ROOT or pass --data-root", file=sys.stderr)
+        return 2
+    path = Path(data_root) / REGISTRY_FILE
+    try:
+        if args.action == "init":
+            Registry.create(path)
+            print(f"Registry created: {path}")
+            return 0
+        registry = Registry.open(path)
+        if args.action == "list":
+            for record in registry.tenants():
+                print(f"{record.id}\tgeneration {record.generation}\tcreated {record.created_at}")
+                for issuer, subject in record.members:
+                    print(f"  {issuer} {subject}")
+        elif args.action == "add":
+            registry.add_tenant(args.tenant)
+        elif args.action == "remove":
+            registry.remove_tenant(args.tenant)
+            print(f"Vaults under tenants/{args.tenant}/ were left on disk.", file=sys.stderr)
+        elif args.action == "member-add":
+            registry.add_member(args.tenant, args.issuer, args.subject)
+        elif args.action == "member-remove":
+            registry.remove_member(args.issuer, args.subject)
+        elif args.action == "touch":
+            registry.touch(args.tenant)
+    except RegistryError as exc:
+        print(f"mindyard tenant: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mindyard", description=__doc__)
     parser.add_argument("--version", action="version", version=f"mindyard {__version__}")
@@ -126,6 +162,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name", help="principal name, e.g. laptop")
     p.add_argument("--data-root")
     p.set_defaults(func=_cmd_token)
+
+    p = sub.add_parser("tenant", help="manage the tenant registry (MINDYARD_TENANCY=registry)")
+    p.add_argument("--data-root")
+    actions = p.add_subparsers(dest="action", required=True)
+    actions.add_parser("init", help="create an empty registry")
+    actions.add_parser("list", help="list tenants and their members")
+    for name, text in (
+        ("add", "add a tenant"),
+        ("remove", "remove a tenant and its members (its vaults stay on disk)"),
+        ("touch", "make the running server reload a tenant's vaults"),
+    ):
+        a = actions.add_parser(name, help=text)
+        a.add_argument("tenant")
+    a = actions.add_parser("member-add", help="map an identity (issuer, subject) to a tenant")
+    a.add_argument("tenant")
+    a.add_argument("issuer")
+    a.add_argument("subject")
+    a = actions.add_parser("member-remove", help="unmap an identity")
+    a.add_argument("issuer")
+    a.add_argument("subject")
+    p.set_defaults(func=_cmd_tenant)
     return parser
 
 
