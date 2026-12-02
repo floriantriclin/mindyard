@@ -247,16 +247,10 @@ td:not(:first-child),th:not(:first-child){text-align:center}
 .hosted a{color:#fff}
 
 .wl{margin-top:1.6rem;max-width:40rem;display:grid;gap:1.2rem}
-.wl label,.wl legend{color:#fff;font-weight:600}
+.wl label{color:#fff;font-weight:600}
 .field{display:grid;gap:.4rem}
 .wl input[type=email]{font:inherit;padding:.75rem .9rem;border-radius:10px;border:1px solid #8fb3a1;background:#fff;color:#17241d;width:100%}
-.wl fieldset{border:0;padding:0;margin:0}
-.wl legend{margin-bottom:.6rem}
-.opt{font-weight:400;color:#d6e6dc}
-.prices{display:flex;flex-wrap:wrap;gap:.5rem}
-.prices label{font-weight:500;display:inline-flex;gap:.45rem;align-items:center;border:1px solid #6f9a85;border-radius:999px;padding:.4rem .85rem;cursor:pointer}
-.prices label:has(input:checked){background:#fff;color:#1f4d3a}
-.prices input,.consent input{accent-color:var(--accent);width:1.05rem;height:1.05rem;margin:0}
+.consent input{accent-color:var(--accent);width:1.05rem;height:1.05rem;margin:0}
 .consent{font-weight:400 !important;display:flex;gap:.6rem;align-items:flex-start;color:#e3eee7 !important}
 .consent input{margin-top:.3rem;flex:none}
 .wl .btn{justify-self:start}
@@ -560,16 +554,6 @@ and retry.</span></code></pre></div>
             <label for="wl-email">Adresse électronique</label>
             <input id="wl-email" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="vous@exemple.fr">
           </div>
-          <fieldset>
-            <legend>Combien paieriez-vous par mois ? <span class="opt">(facultatif)</span></legend>
-            <div class="prices">
-              <label><input type="radio" name="price" value="lt3"> Moins de 3 €</label>
-              <label><input type="radio" name="price" value="3to6"> De 3 à 6 €</label>
-              <label><input type="radio" name="price" value="6to10"> De 6 à 10 €</label>
-              <label><input type="radio" name="price" value="gt10"> Plus de 10 €</label>
-              <label><input type="radio" name="price" value="none"> Je ne paierais pas</label>
-            </div>
-          </fieldset>
           <div class="hp" aria-hidden="true">
             <label for="wl-website">Laissez ce champ vide</label>
             <input id="wl-website" name="website" type="text" tabindex="-1" autocomplete="off">

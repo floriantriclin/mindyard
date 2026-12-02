@@ -38,7 +38,7 @@ messages change.
 The waitlist form posts to `/api/waitlist`; run the endpoint locally with
 `python3 site/waitlist/waitlist.py serve --db /tmp/w.sqlite` and count sign-ups with
 `python3 site/waitlist/waitlist.py count --db /tmp/w.sqlite`. It keeps the email, the
-optional price bracket, the date and the consent version: no IP address, no cookie.
+date and the consent version: no IP address, no cookie.
 If the form or its retention changes, update `privacy.html`, `fr/confidentialite.html`
 and `CONSENT_VERSION`.
 

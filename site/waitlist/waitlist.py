@@ -7,9 +7,10 @@ Standard library only, so it runs on any Python 3.12+ without installing anythin
     python3 waitlist.py count --db waitlist.sqlite
 
 The form posts to /api/waitlist and gets a 303 to /thanks.html (/fr/merci.html when the
-form sends lang=fr), so it works without JavaScript. Stored per sign-up: email,
-optional price bracket, date, and the version of the consent text. No IP address, no
-cookie. A filled honeypot field is answered like a success and stored nowhere.
+form sends lang=fr), so it works without JavaScript. Stored per sign-up: email, date,
+and the version of the consent text. No IP address, no cookie. Any other field, such as
+the price bracket an earlier form asked for, is ignored. A filled honeypot field is
+answered like a success and stored nowhere.
 """
 
 import argparse
@@ -24,16 +25,14 @@ from urllib.parse import parse_qs
 
 PATH = "/api/waitlist"
 THANKS = {"en": "/thanks.html", "fr": "/fr/merci.html"}
-CONSENT_VERSION = "2026-11-11"
+CONSENT_VERSION = "2026-12-02"
 MAX_BODY = 4096
-PRICES = ("lt3", "3to6", "6to10", "gt10", "none")
 # Deliberately loose: one @, a dot in the domain, no spaces. Typos are the user's.
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]{2,}$")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS signup (
     email TEXT PRIMARY KEY,
-    price TEXT,
     created TEXT NOT NULL,
     consent TEXT NOT NULL
 )
@@ -55,7 +54,6 @@ TEXTS = {
         "back_label": "Back to the form",
         "email": "The email address does not look valid.",
         "consent": "Please tick the consent box: without it, your email cannot be kept.",
-        "price": "Unknown price bracket.",
     },
     "fr": {
         "title": "Inscription non enregistrée",
@@ -65,7 +63,6 @@ TEXTS = {
         "consent": (
             "Cochez la case de consentement : sans elle, votre adresse ne peut pas être conservée."
         ),
-        "price": "Tranche de prix inconnue.",
     },
 }
 
@@ -101,32 +98,24 @@ def parse(body: str) -> dict[str, str] | None:
         raise Invalid("email", lang)
     if form.get("consent") != "yes":
         raise Invalid("consent", lang)
-    price = form.get("price", "")
-    if price and price not in PRICES:
-        raise Invalid("price", lang)
-    return {"email": email, "price": price, "lang": lang}
+    return {"email": email, "lang": lang}
 
 
-def record(conn: sqlite3.Connection, email: str, price: str) -> None:
-    """Insert a sign-up; signing up again keeps the date and updates a given price."""
+def record(conn: sqlite3.Connection, email: str) -> None:
+    """Insert a sign-up; signing up again keeps the date and renews the consent."""
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     with conn:
         conn.execute(
-            "INSERT INTO signup (email, price, created, consent) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(email) DO UPDATE SET price = COALESCE(excluded.price, price), "
-            "consent = excluded.consent",
-            (email, price or None, now, CONSENT_VERSION),
+            "INSERT INTO signup (email, created, consent) VALUES (?, ?, ?) "
+            "ON CONFLICT(email) DO UPDATE SET consent = excluded.consent",
+            (email, now, CONSENT_VERSION),
         )
 
 
 def counts(conn: sqlite3.Connection) -> dict[str, int]:
-    """Sign-ups, and people who declared a price they would pay ('none' excluded)."""
-    rows = dict(conn.execute("SELECT COALESCE(price, ''), COUNT(*) FROM signup GROUP BY 1"))
-    result = {"signups": sum(rows.values())}
-    result["priced"] = sum(n for p, n in rows.items() if p and p != "none")
-    for p in (*PRICES, ""):
-        result[p or "unanswered"] = rows.get(p, 0)
-    return result
+    """Number of sign-ups."""
+    (n,) = conn.execute("SELECT COUNT(*) FROM signup").fetchone()
+    return {"signups": n}
 
 
 def make_handler(db: Path) -> type[BaseHTTPRequestHandler]:
@@ -162,7 +151,7 @@ def make_handler(db: Path) -> type[BaseHTTPRequestHandler]:
             if fields is not None:
                 conn = connect(db)
                 try:
-                    record(conn, fields["email"], fields["price"])
+                    record(conn, fields["email"])
                 finally:
                     conn.close()
             self.send_response(HTTPStatus.SEE_OTHER)
@@ -195,7 +184,7 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--db", type=Path, required=True)
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8109)
-    count = sub.add_parser("count", help="print sign-up counts")
+    count = sub.add_parser("count", help="print the number of sign-ups")
     count.add_argument("--db", type=Path, required=True)
     args = parser.parse_args(argv)
 

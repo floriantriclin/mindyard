@@ -48,28 +48,36 @@ def post(port: int, fields: dict[str, str], path: str = "/api/waitlist") -> tupl
     return result
 
 
-def rows(db: Path) -> list[tuple[str, str | None]]:
+def rows(db: Path) -> list[str]:
     with sqlite3.connect(db) as conn:
-        return list(conn.execute("SELECT email, price FROM signup ORDER BY email"))
+        return [email for (email,) in conn.execute("SELECT email FROM signup ORDER BY email")]
 
 
-VALID = {"email": "Ada@Example.org", "price": "3to6", "consent": "yes", "website": ""}
+VALID = {"email": "Ada@Example.org", "consent": "yes", "website": ""}
 
 
 def test_valid_signup_is_stored_and_redirected(server: tuple[int, Path]) -> None:
     port, db = server
     status, location, _ = post(port, VALID)
     assert (status, location) == (303, "/thanks.html")
-    assert rows(db) == [("ada@example.org", "3to6")]
+    assert rows(db) == ["ada@example.org"]
 
 
-def test_signing_up_again_does_not_duplicate_and_keeps_a_price(server: tuple[int, Path]) -> None:
+def test_signing_up_again_does_not_duplicate(server: tuple[int, Path]) -> None:
     port, db = server
     post(port, VALID)
-    post(port, {**VALID, "price": ""})
-    assert rows(db) == [("ada@example.org", "3to6")]
-    post(port, {**VALID, "price": "gt10"})
-    assert rows(db) == [("ada@example.org", "gt10")]
+    post(port, VALID)
+    assert rows(db) == ["ada@example.org"]
+
+
+def test_a_price_field_is_ignored_and_stored_nowhere(server: tuple[int, Path]) -> None:
+    port, db = server
+    status, location, _ = post(port, {**VALID, "price": "anything"})
+    assert (status, location) == (303, "/thanks.html")
+    with sqlite3.connect(db) as conn:
+        columns = [c[1] for c in conn.execute("PRAGMA table_info(signup)")]
+    assert columns == ["email", "created", "consent"]
+    assert rows(db) == ["ada@example.org"]
 
 
 def test_honeypot_looks_successful_but_stores_nothing(server: tuple[int, Path]) -> None:
@@ -85,7 +93,6 @@ def test_honeypot_looks_successful_but_stores_nothing(server: tuple[int, Path]) 
         ({"consent": ""}, "consent box"),
         ({"email": "not-an-email"}, "does not look valid"),
         ({"email": "a@b"}, "does not look valid"),
-        ({"price": "free"}, "Unknown price"),
     ],
 )
 def test_invalid_submissions_are_refused(
@@ -104,24 +111,18 @@ def test_other_paths_and_oversized_bodies_are_refused(server: tuple[int, Path]) 
     assert post(port, {**VALID, "website": "", "pad": "x" * 5000})[0] == 400
 
 
-def test_counts_separate_declared_prices_from_refusals(wl: ModuleType, tmp_path: Path) -> None:
+def test_counts_sign_ups(wl: ModuleType, tmp_path: Path) -> None:
     conn = wl.connect(tmp_path / "c.sqlite")
-    for email, price in [
-        ("a@x.org", "lt3"),
-        ("b@x.org", "none"),
-        ("c@x.org", ""),
-        ("d@x.org", "gt10"),
-    ]:
-        wl.record(conn, email, price)
-    c = wl.counts(conn)
-    assert (c["signups"], c["priced"], c["none"], c["unanswered"]) == (4, 2, 1, 1)
+    for email in ("a@x.org", "b@x.org", "c@x.org"):
+        wl.record(conn, email)
+    assert wl.counts(conn) == {"signups": 3}
 
 
 def test_french_form_gets_french_pages(server: tuple[int, Path]) -> None:
     port, db = server
     status, location, _ = post(port, {**VALID, "lang": "fr"})
     assert (status, location) == (303, "/fr/merci.html")
-    assert rows(db) == [("ada@example.org", "3to6")]
+    assert rows(db) == ["ada@example.org"]
     status, location, _ = post(port, {**VALID, "lang": "fr", "website": "x"})
     assert (status, location) == (303, "/fr/merci.html")
     status, _, body = post(port, {**VALID, "lang": "fr", "consent": ""})
