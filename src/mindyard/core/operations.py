@@ -225,13 +225,15 @@ class Operation(TypedDict):
     """
 
     op: str
-    path: NotRequired[str]
-    content: NotRequired[str]
-    old: NotRequired[str]
-    new: NotRequired[str]
-    new_path: NotRequired[str]
-    replace_all: NotRequired[bool]
-    expected_version: NotRequired[str]
+    # ``None`` reads as absent: clients (Claude among them) send an explicit null for a
+    # field that does not apply, such as ``expected_version`` on a ``create``.
+    path: NotRequired[str | None]
+    content: NotRequired[str | None]
+    old: NotRequired[str | None]
+    new: NotRequired[str | None]
+    new_path: NotRequired[str | None]
+    replace_all: NotRequired[bool | None]
+    expected_version: NotRequired[str | None]
 
 
 class _Deleted:

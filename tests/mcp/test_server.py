@@ -110,6 +110,31 @@ async def test_read_edit_cycle_through_the_tools(single: FastMCP[Any]) -> None:
         assert hits == [{"page": "wiki/owner.md", "line": 1, "text": "My notes [[x|page]]"}]
 
 
+async def test_explicit_nulls_read_as_absent_fields(single: FastMCP[Any]) -> None:
+    """A client may send null for a field that does not apply; the batch still runs."""
+    nulls = {"old": None, "new": None, "new_path": None, "replace_all": None}
+    async with Client(single) as client:
+        result = _data(
+            await client.call_tool(
+                "write_batch",
+                {
+                    "wiki": "notes",
+                    "message": "create",
+                    "edits": [
+                        {
+                            "op": "create",
+                            "path": "wiki/fresh.md",
+                            "content": "Fresh page\n",
+                            "expected_version": None,
+                            **nulls,
+                        }
+                    ],
+                },
+            )
+        )
+        assert result["applied"] == [{"op": "create", "path": "wiki/fresh.md"}]
+
+
 async def test_domain_errors_reach_the_client_as_tool_errors(single: FastMCP[Any]) -> None:
     async with Client(single) as client:
         with pytest.raises(ToolError, match=r"Unknown wiki 'other'\. Known wikis: notes"):
