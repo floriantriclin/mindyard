@@ -43,7 +43,7 @@ and `CONSENT_VERSION`.
 
 The legal pages exist in English and French and must say the same thing: change
 both. Placeholders in square brackets (`[SIRET]`, `[ADRESSE]`, ...) must be filled
-before deploying: `grep -rn '\[[A-ZÉ ]*\]' site/*.html site/fr/` must print nothing.
+before deploying: `grep -rn '\[[A-ZÉ][A-ZÉ ]*\]' site/*.html site/fr/` must print nothing.
 
 `site/` is excluded from the source distribution. The deployment itself is not part
 of this repository.
