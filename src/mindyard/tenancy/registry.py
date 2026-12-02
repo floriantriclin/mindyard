@@ -24,8 +24,9 @@ import sys
 import threading
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Literal, get_args
 
 from mindyard.identity import Identity
 
@@ -36,12 +37,16 @@ REGISTRY_FILE = "registry.sqlite"
 TENANTS_DIR = "tenants"
 SCHEMA_VERSION = 1
 
+State = Literal["active", "read_only"]
+STATES: tuple[State, ...] = get_args(State)
+
 TENANT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
 
 _SCHEMA = """\
 CREATE TABLE tenants (
     id         TEXT PRIMARY KEY,
     generation INTEGER NOT NULL DEFAULT 0,
+    state      TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'read_only')),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 ) STRICT;
 CREATE TABLE members (
@@ -62,6 +67,7 @@ class RegistryError(ValueError):
 class TenantRecord:
     id: str
     generation: int
+    state: State
     created_at: str
     members: tuple[tuple[str, str], ...]
 
@@ -172,6 +178,18 @@ class Registry:
         if updated == 0:
             raise RegistryError(f"no tenant {tenant_id!r}")
 
+    def set_state(self, tenant_id: str, state: str) -> None:
+        """``read_only`` suspends writes (an unpaid or ended plan); reads go on."""
+        if state not in STATES:
+            raise RegistryError(f"invalid state {state!r}: expected one of {', '.join(STATES)}")
+        with self._write() as conn:
+            updated = conn.execute(
+                "UPDATE tenants SET state = ?, generation = generation + 1 WHERE id = ?",
+                (state, tenant_id),
+            ).rowcount
+        if updated == 0:
+            raise RegistryError(f"no tenant {tenant_id!r}")
+
     def tenant_of(self, issuer: str, subject: str) -> str | None:
         with closing(_connect(self.path, read_only=True)) as conn:
             row = conn.execute(
@@ -183,7 +201,7 @@ class Registry:
     def tenants(self) -> list[TenantRecord]:
         with closing(_connect(self.path, read_only=True)) as conn:
             rows = conn.execute(
-                "SELECT id, generation, created_at FROM tenants ORDER BY id"
+                "SELECT id, generation, state, created_at FROM tenants ORDER BY id"
             ).fetchall()
             members: dict[str, list[tuple[str, str]]] = {}
             for issuer, subject, tenant_id in conn.execute(
@@ -191,8 +209,8 @@ class Registry:
             ):
                 members.setdefault(tenant_id, []).append((issuer, subject))
         return [
-            TenantRecord(tid, generation, created, tuple(members.get(tid, ())))
-            for tid, generation, created in rows
+            TenantRecord(tid, generation, state, created, tuple(members.get(tid, ())))
+            for tid, generation, state, created in rows
         ]
 
 
@@ -218,7 +236,8 @@ class RegistryTenantResolver:
             raise NoTenantError()
         with closing(_connect(self._path, read_only=True)) as conn:
             row = conn.execute(
-                "SELECT t.id, t.generation FROM members m JOIN tenants t ON t.id = m.tenant_id "
+                "SELECT t.id, t.generation, t.state "
+                "FROM members m JOIN tenants t ON t.id = m.tenant_id "
                 "WHERE m.issuer = ? AND m.subject = ?",
                 identity.key,
             ).fetchone()
@@ -228,7 +247,7 @@ class RegistryTenantResolver:
                 file=sys.stderr,
             )
             raise NoTenantError()
-        tenant_id, generation = str(row[0]), int(row[1])
+        tenant_id, generation, read_only = str(row[0]), int(row[1]), row[2] == "read_only"
         with self._lock:
             cached = self._cache.get(tenant_id)
             if cached is not None and cached[0] == generation:
@@ -239,6 +258,7 @@ class RegistryTenantResolver:
                 self._cache.pop(tenant_id, None)
                 print(f"[mindyard] tenant {tenant_id!r} unavailable: {exc}", file=sys.stderr)
                 raise NoTenantError() from None
+            tenant = replace(tenant, read_only=read_only)
             self._cache[tenant_id] = (generation, tenant)
             return tenant
 

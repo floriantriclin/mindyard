@@ -19,6 +19,8 @@ class Tenant:
     id: str
     root: Path
     wikis: dict[str, Wiki] = field(default_factory=dict)
+    # Writes suspended, reads still served (registry mode: a lapsed plan).
+    read_only: bool = False
 
     def wiki_set(self) -> WikiSet:
         """The core's view: only this tenant's wikis, nothing else."""

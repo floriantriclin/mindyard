@@ -25,7 +25,7 @@ from mindyard import __version__
 from mindyard.auth import AccessPolicy, AuthBackend
 from mindyard.core import operations
 from mindyard.core.config import CONFIG_FILE, WikiConfig
-from mindyard.core.errors import ConfigRejectedError, MindyardError
+from mindyard.core.errors import ConfigRejectedError, MindyardError, WritesSuspendedError
 from mindyard.core.search import SearchHit
 from mindyard.identity import git_author
 from mindyard.lint import lint_wiki, render_report
@@ -308,6 +308,8 @@ def build_server(
         {commit, applied}.
         """
         cfg = _wiki(wiki)
+        if current_tenant().read_only:
+            raise WritesSuspendedError()
         author = git_author(current_identity())
 
         def check(current: str, proposed: str) -> None:

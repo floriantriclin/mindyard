@@ -253,3 +253,13 @@ class InvalidRegexError(MindyardError):
 
 class GitError(MindyardError):
     """Raised when a git operation fails (commit, rollback, etc.)."""
+
+
+class WritesSuspendedError(MindyardError):
+    """Raised when the caller's vaults are read-only for now (a suspended account)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Writes are suspended for this account: its wikis are read-only for now, "
+            "nothing was written. Reading, searching and linting still work."
+        )

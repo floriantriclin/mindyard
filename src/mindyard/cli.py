@@ -110,7 +110,10 @@ def _cmd_tenant(args: argparse.Namespace) -> int:
         registry = Registry.open(path)
         if args.action == "list":
             for record in registry.tenants():
-                print(f"{record.id}\tgeneration {record.generation}\tcreated {record.created_at}")
+                print(
+                    f"{record.id}\t{record.state}\tgeneration {record.generation}"
+                    f"\tcreated {record.created_at}"
+                )
                 for issuer, subject in record.members:
                     print(f"  {issuer} {subject}")
         elif args.action == "add":
@@ -124,6 +127,8 @@ def _cmd_tenant(args: argparse.Namespace) -> int:
             registry.remove_member(args.issuer, args.subject)
         elif args.action == "touch":
             registry.touch(args.tenant)
+        elif args.action == "state":
+            registry.set_state(args.tenant, args.state)
     except RegistryError as exc:
         print(f"mindyard tenant: {exc}", file=sys.stderr)
         return 2
@@ -175,6 +180,9 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         a = actions.add_parser(name, help=text)
         a.add_argument("tenant")
+    a = actions.add_parser("state", help="suspend writes (read_only) or restore them (active)")
+    a.add_argument("tenant")
+    a.add_argument("state", choices=["active", "read_only"])
     a = actions.add_parser("member-add", help="map an identity (issuer, subject) to a tenant")
     a.add_argument("tenant")
     a.add_argument("issuer")

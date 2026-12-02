@@ -130,6 +130,7 @@ mindyard tenant add alice
 mindyard tenant member-add alice https://accounts.google.com 1234567890
 mindyard init "$MINDYARD_DATA_ROOT/tenants/alice/notes"
 mindyard tenant touch alice    # reload alice's vaults in the running server
+mindyard tenant state alice read_only   # suspend writes; reads go on
 ```
 
 A refused caller's issuer and subject are logged, for the operator to map. With

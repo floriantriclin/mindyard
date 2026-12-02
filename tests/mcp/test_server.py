@@ -189,6 +189,47 @@ async def test_registry_tenant_gains_a_vault_without_restart(tmp_path: Path) -> 
             await client.call_tool("list_wikis", {})
 
 
+async def test_a_read_only_tenant_reads_but_cannot_write(tmp_path: Path) -> None:
+    registry = Registry.create(tmp_path / REGISTRY_FILE)
+    registry.add_tenant("alice")
+    registry.add_member("alice", ISSUER, "a")
+    root = _vault(tmp_path / "tenants" / "alice", "notes", "Alice")
+    head = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout
+    registry.set_state("alice", "read_only")
+    server = build_server(
+        FakeBackend(Identity(ISSUER, "a")),
+        AllowAuthenticated(),
+        RegistryTenantResolver(tmp_path),
+        telemetry=False,
+    )
+    edit = {
+        "wiki": "notes",
+        "message": "m",
+        "edits": [{"op": "create", "path": "wiki/new.md", "content": "x\n"}],
+    }
+    async with Client(server) as client:
+        view = _data(
+            await client.call_tool("read_page", {"wiki": "notes", "path": "wiki/owner.md"})
+        )
+        assert view["content"] == "Alice page\n"
+        with pytest.raises(ToolError, match="Writes are suspended"):
+            await client.call_tool("write_batch", edit)
+        assert not (root / "wiki" / "new.md").exists()
+        registry.set_state("alice", "active")
+        assert _data(await client.call_tool("write_batch", edit))["applied"]
+    assert (
+        subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD~1"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        == head
+    )
+
+
 async def test_policy_refusal_happens_before_tenant_lookup(tmp_path: Path) -> None:
     _vault(tmp_path / "vaults", "notes", "Notes")
     backend = FakeBackend(Identity(ISSUER, "s", "intruder@example.org", True))

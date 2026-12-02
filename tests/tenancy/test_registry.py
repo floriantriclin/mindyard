@@ -141,6 +141,23 @@ def test_symlinked_vault_into_another_tenant_is_refused(data_root: Path) -> None
         RegistryTenantResolver(data_root).resolve(ALICE)
 
 
+def test_state_changes_reach_the_running_server(data_root: Path) -> None:
+    resolver = RegistryTenantResolver(data_root)
+    assert resolver.resolve(ALICE).read_only is False
+    _registry(data_root).set_state("alice", "read_only")
+    assert resolver.resolve(ALICE).read_only is True
+    assert resolver.resolve(BOB).read_only is False
+    _registry(data_root).set_state("alice", "active")
+    assert resolver.resolve(ALICE).read_only is False
+
+
+def test_unknown_state_or_tenant_is_refused(data_root: Path) -> None:
+    with pytest.raises(RegistryError, match="invalid state"):
+        _registry(data_root).set_state("alice", "deleted")
+    with pytest.raises(RegistryError, match="no tenant"):
+        _registry(data_root).set_state("zoe", "active")
+
+
 def test_one_identity_belongs_to_one_tenant(data_root: Path) -> None:
     with pytest.raises(RegistryError, match="already belongs to tenant 'alice'"):
         _registry(data_root).add_member("bob", ISSUER, "sub-alice")
@@ -192,8 +209,10 @@ def test_tenant_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     capsys.readouterr()
     assert main(["tenant", *root, "list"]) == 0
     out = capsys.readouterr().out
-    assert "alice\tgeneration 1" in out
+    assert "alice\tactive\tgeneration 1" in out
     assert f"  {ISSUER} sub-alice" in out
+    assert main(["tenant", *root, "state", "alice", "read_only"]) == 0
+    assert _registry(tmp_path).tenants()[0].state == "read_only"
     assert main(["tenant", *root, "member-remove", ISSUER, "sub-alice"]) == 0
     assert main(["tenant", *root, "remove", "alice"]) == 0
     assert main(["tenant", *root, "remove", "alice"]) == 2
