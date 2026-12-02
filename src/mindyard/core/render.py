@@ -50,9 +50,18 @@ _BARE_IN_PARENS = re.compile(rf"[ \t]*\(\s*!?\[\[{_INNER}\]\]\s*\)")
 # Any remaining bare link.
 _BARE = re.compile(rf"!?\[\[{_INNER}\]\]")
 
-# Tidy passes applied after removals.
-_MULTISPACE = re.compile(r"[ \t]{2,}")
-_SPACE_BEFORE_PUNCT = re.compile(r"[ \t]+([,.;:!?)])")
+# Tidy passes, applied only where a link was removed: a placeholder marks the
+# spot. Tidying the whole text instead also ate the author's own spacing, such
+# as the space French typography puts before ":", ";", "!" and "?".
+_GAP = "\x00"
+_GAP_RUN = re.compile(rf"{_GAP}(?:[ \t]*{_GAP})+")
+_GAP_BEFORE_PUNCT = re.compile(rf"[ \t]*{_GAP}[ \t]*(?=[,.;:!?)])")
+_GAP_BETWEEN = re.compile(rf"([ \t]*){_GAP}([ \t]*)")
+
+
+def _close_gap(match: re.Match[str]) -> str:
+    before, after = match.group(1), match.group(2)
+    return " " if before and after else before + after
 
 
 def strip_wikilinks(text: str) -> str:
@@ -64,12 +73,14 @@ def strip_wikilinks(text: str) -> str:
     # Order matters: resolve aliased links first so "[[a|b]]" becomes "b" and is
     # not caught by the bare patterns below.
     text = _ALIASED.sub(lambda m: m.group(1), text)
-    text = _BARE_IN_PARENS.sub("", text)
-    text = _BARE.sub("", text)
-    # Clean up whitespace artefacts left by the removals.
-    text = _MULTISPACE.sub(" ", text)
-    text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
-    return text
+    if _GAP in text:  # never in Markdown; kept out so that the markers stay unambiguous
+        text = text.replace(_GAP, "")
+    text = _BARE_IN_PARENS.sub(_GAP, text)
+    text = _BARE.sub(_GAP, text)
+    # Clean up the whitespace left by the removals, and only there.
+    text = _GAP_RUN.sub(_GAP, text)
+    text = _GAP_BEFORE_PUNCT.sub("", text)
+    return _GAP_BETWEEN.sub(_close_gap, text)
 
 
 # Any wikilink, capturing its inside, used to rewrite the alias pipe on write.

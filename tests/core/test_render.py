@@ -63,6 +63,26 @@ def test_adjacent_links_do_not_merge() -> None:
     assert strip_wikilinks("[[a|Alice]][[b|Bob]] fin") == "AliceBob fin"
 
 
+def test_french_spacing_before_punctuation_is_kept() -> None:
+    # The tidy pass used to run over the whole text and removed the space French
+    # typography puts before ":", ";", "!" and "?", even with no link around.
+    src = "- Le parcours vérifié : demande ; réponse ! Vraiment ?"
+    assert strip_wikilinks(src) == src
+
+
+def test_author_spacing_away_from_links_is_kept() -> None:
+    src = "voir [[a|Alice]] :  deux espaces  ici  \nligne suivante"
+    assert strip_wikilinks(src) == "voir Alice :  deux espaces  ici  \nligne suivante"
+
+
+def test_consecutive_bare_links_leave_one_space() -> None:
+    assert strip_wikilinks("avant [[a]] [[b]] après") == "avant après"
+
+
+def test_bare_link_before_punctuation() -> None:
+    assert strip_wikilinks("voir [[a]].") == "voir."
+
+
 def _write(root: Path, rel: str, content: str) -> None:
     target = root / rel
     target.parent.mkdir(parents=True, exist_ok=True)
