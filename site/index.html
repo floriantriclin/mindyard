@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>mindyard: an LLM wiki MCP server for Claude, versioned in git</title>
-<meta name="description" content="mindyard serves your personal LLM wiki over MCP: a Markdown vault in git that Claude reads, searches and edits. Atomic commits, no lost updates, open source.">
+<meta name="description" content="mindyard serves your personal LLM wiki over MCP: a Markdown vault in git that Claude reads, searches and edits. Atomic commits, no lost updates. Open source, or hosted in France.">
 <link rel="canonical" href="https://mindyard.dev/">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f7f5ef" media="(prefers-color-scheme: light)">
@@ -43,7 +43,11 @@
   "softwareRequirements": "Python 3.12 or later",
   "sameAs": ["https://github.com/floriantriclin/mindyard", "https://pypi.org/project/mindyard/"],
   "image": "https://mindyard.dev/og.png",
-  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}
+  "offers": [
+    {"@type": "Offer", "name": "Self-hosted", "price": "0", "priceCurrency": "EUR"},
+    {"@type": "Offer", "name": "Hosted mindyard, Base", "url": "https://mindyard.dev/pricing.html", "price": "4", "priceCurrency": "EUR",
+     "priceSpecification": {"@type": "UnitPriceSpecification", "price": "4", "priceCurrency": "EUR", "billingDuration": "P1M", "valueAddedTaxIncluded": true}}
+  ]
 }
 </script>
 <script type="application/ld+json">
@@ -52,7 +56,7 @@
   "@type": "FAQPage",
   "mainEntity": [
     {"@type": "Question", "name": "Does mindyard send my notes anywhere?",
-     "acceptedAnswer": {"@type": "Answer", "text": "No. mindyard runs on your machine or your server and stores everything in a git repository you own. Your notes reach only the MCP client you connect, such as Claude."}},
+     "acceptedAnswer": {"@type": "Answer", "text": "Self-hosted, no: mindyard runs on your machine or your server and stores everything in a git repository you own. Hosted, your vaults live on a server in France, run by an identified operator, and stay exportable as git repositories. Either way, your notes reach only the MCP client you connect, such as Claude."}},
     {"@type": "Question", "name": "Does mindyard run a language model?",
      "acceptedAnswer": {"@type": "Answer", "text": "No. The model stays in your client. The server executes and records: it validates edits, commits them and lints the vault, without reasoning about the content."}},
     {"@type": "Question", "name": "Is it compatible with Obsidian?",
@@ -60,7 +64,7 @@
     {"@type": "Question", "name": "Which clients work with mindyard?",
      "acceptedAnswer": {"@type": "Answer", "text": "Any MCP client: Claude Desktop and Claude Code launch it locally over stdio, Claude.ai reaches a deployed server through a custom connector with Google sign-in, and remote clients use a bearer token over streamable HTTP."}},
     {"@type": "Question", "name": "What does it cost?",
-     "acceptedAnswer": {"@type": "Answer", "text": "Nothing. mindyard is free software under the AGPL-3.0, free to self-host. A hosted version, in the European Union, is being considered for people who would rather not run a server."}}
+     "acceptedAnswer": {"@type": "Answer", "text": "Self-hosting costs nothing: mindyard is free software under the AGPL-3.0. Hosted mindyard, in France, costs €4 a month or €40 a year for 3 vaults, after a 14-day free trial without a card."}}
   ]
 }
 </script>
@@ -468,7 +472,7 @@ and retry.</span></code></pre></div>
         </li>
       </ol>
       <div class="grid">
-        <div class="card"><h3>Claude.ai</h3><p>Deploy behind TLS with <code>MINDYARD_AUTH=google</code> and an allowlist of accounts, then add the URL as a custom connector. <a href="https://github.com/floriantriclin/mindyard/blob/main/docs/deploy-vps.md">Step-by-step VPS guide</a>.</p></div>
+        <div class="card"><h3>Claude.ai</h3><p>Deploy behind TLS with <code>MINDYARD_AUTH=google</code> and an allowlist of accounts, then add the URL as a custom connector. <a href="https://github.com/floriantriclin/mindyard/blob/main/docs/deploy-vps.md">Step-by-step VPS guide</a>. Or skip the server with <a href="#hosted">hosted mindyard</a>.</p></div>
         <div class="card"><h3>Claude Desktop</h3><p>Same command in <code>claude_desktop_config.json</code>: <code>uvx</code> with <code>mindyard serve --stdio</code>, and <code>MINDYARD_DATA_ROOT</code> in its environment.</p></div>
         <div class="card"><h3>Remote clients and scripts</h3><p><code>MINDYARD_AUTH=bearer</code>, then <code>mindyard token new laptop</code> prints a token once. Only its hash is stored.</p></div>
         <div class="card"><h3>Docker</h3><p>A <code>compose.example.yaml</code> ships with the repository. Put a TLS reverse proxy in front.</p></div>
@@ -519,12 +523,12 @@ and retry.</span></code></pre></div>
   <section id="faq" aria-labelledby="faq-h">
     <div class="wrap">
       <h2 id="faq-h">Questions</h2>
-      <details><summary>Does mindyard send my notes anywhere?</summary><p>No. mindyard runs on your machine or your server and stores everything in a git repository you own. Your notes reach only the MCP client you connect, such as Claude.</p></details>
+      <details><summary>Does mindyard send my notes anywhere?</summary><p>Self-hosted, no: mindyard runs on your machine or your server and stores everything in a git repository you own. Hosted, your vaults live on a server in France, run by an identified operator, and stay exportable as git repositories. Either way, your notes reach only the MCP client you connect, such as Claude.</p></details>
       <details><summary>Does mindyard run a language model?</summary><p>No. The model stays in your client. The server executes and records: it validates edits, commits them and lints the vault, without reasoning about the content.</p></details>
       <details><summary>Is it compatible with Obsidian?</summary><p>Yes. A vault is plain Markdown with <code>[[wikilinks]]</code> and YAML frontmatter. Open it in Obsidian or any editor; edits made there are protected by the same version check as the model's.</p></details>
       <details><summary>Which clients work with mindyard?</summary><p>Any MCP client: Claude Desktop and Claude Code launch it locally over stdio, Claude.ai reaches a deployed server through a custom connector with Google sign-in, and remote clients use a bearer token over streamable HTTP.</p></details>
       <details><summary>Can I keep several wikis?</summary><p>Yes. Every directory under <code>vaults/</code> holding a <code>wiki.yaml</code> is served as its own wiki, and the model picks one per operation.</p></details>
-      <details><summary>What does it cost?</summary><p>Self-hosting costs nothing: mindyard is free software under the AGPL-3.0. Hosted mindyard, in France, costs €4 a month for 3 vaults after a 14-day free trial; see <a href="/pricing.html">pricing</a>.</p></details>
+      <details><summary>What does it cost?</summary><p>Self-hosting costs nothing: mindyard is free software under the AGPL-3.0. Hosted mindyard, in France, costs €4 a month or €40 a year for 3 vaults, after a 14-day free trial without a card; see <a href="/pricing.html">pricing</a>.</p></details>
     </div>
   </section>
 </main>
