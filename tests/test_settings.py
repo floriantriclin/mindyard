@@ -41,6 +41,7 @@ def test_defaults_are_local_and_unauthenticated() -> None:
         ({**GOOGLE, "MINDYARD_GOOGLE_CLIENT_SECRET": ""}, "MINDYARD_GOOGLE_CLIENT_SECRET"),
         ({**GOOGLE, "MINDYARD_BASE_URL": " "}, "MINDYARD_BASE_URL"),
         (GOOGLE, "MINDYARD_ALLOWED_EMAILS"),
+        ({**BASE, "MINDYARD_SIGNUP_URL": "http://app.example.org"}, "https URL"),
     ],
 )
 def test_unsafe_or_broken_combinations_are_refused(env: dict[str, str], fragment: str) -> None:

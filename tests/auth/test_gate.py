@@ -40,13 +40,16 @@ class _FakeGoogle:
         return None
 
 
-def _provider(email: str | None, gated: bool = True) -> GoogleProvider:
+def _provider(
+    email: str | None, gated: bool = True, denied_uri: str | None = None
+) -> GoogleProvider:
     if gated:
         auth = GoogleAuth(
             "id.apps.googleusercontent.com",
             "secret",
             BASE,
             policy=EmailAllowlist(frozenset({ALLOWED})),
+            denied_uri=denied_uri,
         )
         provider = auth.provider()
         assert isinstance(provider, GoogleProvider)
@@ -141,6 +144,15 @@ async def test_a_denied_account_gets_access_denied_and_no_code() -> None:
         "error_description": DENIED_DESCRIPTION,
         "state": "s",
     }
+
+
+async def test_a_refusal_points_to_the_sign_up_page_when_there_is_one() -> None:
+    signup = "https://app.example.org/start"
+    query = _query(_sign_in(_provider("eve@example.org", denied_uri=signup)))
+    assert "code" not in query
+    assert query["error"] == "access_denied"
+    assert query["error_uri"] == signup
+    assert query["error_description"] == f"{DENIED_DESCRIPTION} Get access at {signup}"
 
 
 async def test_a_failed_verification_is_a_refusal() -> None:

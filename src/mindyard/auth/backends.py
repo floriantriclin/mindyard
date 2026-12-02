@@ -143,12 +143,14 @@ class GoogleAuth:
         base_url: str,
         redirect_path: str = "/auth/callback",
         policy: AccessPolicy | None = None,
+        denied_uri: str | None = None,
     ) -> None:
         self._client_id = client_id
         self._client_secret = client_secret
         self._base_url = base_url
         self._redirect_path = redirect_path
         self._policy = policy
+        self._denied_uri = denied_uri
 
     def provider(self) -> AuthProvider | None:
         options: dict[str, Any] = {
@@ -162,7 +164,9 @@ class GoogleAuth:
         if policy is None:
             return StableConsentGoogleProvider(**options)
         return GatedGoogleProvider(
-            admit=lambda token: policy.allows(self.identity(token)), **options
+            admit=lambda token: policy.allows(self.identity(token)),
+            denied_uri=self._denied_uri,
+            **options,
         )
 
     def identity(self, token: AccessToken | None) -> Identity | None:

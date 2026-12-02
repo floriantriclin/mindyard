@@ -65,6 +65,7 @@ class Settings:
     google_client_id: str | None = None
     google_client_secret: str | None = None
     telemetry: bool = True
+    signup_url: str | None = None
 
     @property
     def vaults_dir(self) -> Path:
@@ -111,12 +112,15 @@ class Settings:
             google_client_id=get("MINDYARD_GOOGLE_CLIENT_ID"),
             google_client_secret=get("MINDYARD_GOOGLE_CLIENT_SECRET"),
             telemetry=(get("MINDYARD_TELEMETRY") or "1") != "0",
+            signup_url=get("MINDYARD_SIGNUP_URL"),
         )
         settings.check()
         return settings
 
     def check(self) -> None:
         """Refuse every combination that would expose the vaults."""
+        if self.signup_url is not None and not self.signup_url.startswith("https://"):
+            raise SettingsError(f"MINDYARD_SIGNUP_URL={self.signup_url!r} must be an https URL")
         if self.auth == "none" and not _is_loopback(self.host):
             raise SettingsError(
                 f"MINDYARD_AUTH=none with MINDYARD_HOST={self.host}: an unauthenticated server may "

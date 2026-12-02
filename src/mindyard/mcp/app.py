@@ -24,8 +24,10 @@ from mindyard.auth import (
     NoAuth,
     TokenStore,
 )
+from mindyard.identity import Identity
 from mindyard.settings import Settings, SettingsError
 from mindyard.tenancy import (
+    NoTenantError,
     RegistryTenantResolver,
     SingleTenantResolver,
     TenantResolver,
@@ -42,7 +44,29 @@ UNAUTHENTICATED_WARNING = (
 )
 
 
-def build_backend(settings: Settings) -> AuthBackend:
+class AdmitTenantMembers:
+    """The OAuth callback's test: the access policy, then a tenant to land in.
+
+    Without the second half, a Google account the policy lets in but no tenant
+    maps (any account, in mapped or registry mode) would receive a token that
+    every MCP request then refuses, and the client would stay stuck with it.
+    """
+
+    def __init__(self, policy: AccessPolicy, resolver: TenantResolver) -> None:
+        self._policy = policy
+        self._resolver = resolver
+
+    def allows(self, identity: Identity | None) -> bool:
+        if not self._policy.allows(identity):
+            return False
+        try:
+            self._resolver.resolve(identity)
+        except NoTenantError:
+            return False
+        return True
+
+
+def build_backend(settings: Settings, resolver: TenantResolver) -> AuthBackend:
     if settings.auth == "bearer":
         return BearerAuth(TokenStore.load(settings.tokens_file))
     if settings.auth == "google":
@@ -51,7 +75,8 @@ def build_backend(settings: Settings) -> AuthBackend:
             settings.google_client_id,
             settings.google_client_secret,
             settings.base_url,
-            policy=build_policy(settings),
+            policy=AdmitTenantMembers(build_policy(settings), resolver),
+            denied_uri=settings.signup_url,
         )
     return NoAuth()
 
@@ -102,13 +127,14 @@ def build_configured_server(
     check_transport(settings, transport)
     # The OAuth proxy keeps its state under FastMCP's home; keep it with the data.
     fastmcp.settings.home = settings.state_dir
-    backend = build_backend(settings)
+    resolver = build_resolver(settings)
+    backend = build_backend(settings, resolver)
     if isinstance(backend, NoAuth) and transport == "http":
         print(UNAUTHENTICATED_WARNING, file=sys.stderr)
     return build_server(
         backend,
         build_policy(settings),
-        build_resolver(settings),
+        resolver,
         telemetry=settings.telemetry,
         website_url=settings.base_url,
     )

@@ -109,6 +109,7 @@ Claude.ai custom connectors accept static headers for some accounts only; OAuth
 | `MINDYARD_HOST`, `MINDYARD_PORT`, `MINDYARD_PATH` | `127.0.0.1`, `8787`, `/mcp` | |
 | `MINDYARD_BASE_URL` | | public URL, for OAuth |
 | `MINDYARD_ALLOWED_EMAILS` | | comma-separated, verified emails only |
+| `MINDYARD_SIGNUP_URL` | | https page a refused Google account is pointed to |
 | `MINDYARD_TELEMETRY` | `1` | one log line per tool call; argument values are never logged |
 
 `state/` holds the OAuth proxy's client registrations and tokens. It is not a
@@ -131,7 +132,9 @@ mindyard init "$MINDYARD_DATA_ROOT/tenants/alice/notes"
 mindyard tenant touch alice    # reload alice's vaults in the running server
 ```
 
-A refused caller's issuer and subject are logged, for the operator to map.
+A refused caller's issuer and subject are logged, for the operator to map. With
+Google, an account that maps to no tenant is refused at sign-in, before it holds a
+token; `MINDYARD_SIGNUP_URL` names where it can get access.
 
 ## Docker
 

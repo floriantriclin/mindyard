@@ -10,6 +10,8 @@ This mixin checks the identity as soon as Google's tokens are in hand. A refused
 identity gets no code: its code is deleted and the client is redirected with
 ``error=access_denied`` (RFC 6749, section 4.1.2.1), so it never stores a token.
 The per-request gate stays the authority; this is the early, friendly refusal.
+Given a ``denied_uri`` (a sign-up page, for a hosted service), the refusal points
+there, as ``error_uri`` and in the description.
 
 Like the consent mixin, it post-processes FastMCP's response instead of copying
 its handler. It depends on the code store, the ``idp_tokens`` of a stored code
@@ -35,9 +37,12 @@ DENIED_DESCRIPTION = "This account is not allowed on this server."
 class CallbackGateMixin:
     """Mix into an ``OAuthProxy`` subclass, before it in the bases."""
 
-    def __init__(self, *args: Any, admit: Admit, **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, admit: Admit, denied_uri: str | None = None, **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         self._admit = admit
+        self._denied_uri = denied_uri
 
     async def _handle_idp_callback(self, request: Request) -> HTMLResponse | RedirectResponse:
         proxy: Any = self
@@ -57,6 +62,9 @@ class CallbackGateMixin:
 
         await proxy._code_store.delete(key=code)
         denied = {"error": "access_denied", "error_description": DENIED_DESCRIPTION}
+        if self._denied_uri:
+            denied["error_description"] = f"{DENIED_DESCRIPTION} Get access at {self._denied_uri}"
+            denied["error_uri"] = self._denied_uri
         if "state" in params:
             denied["state"] = params["state"][0]
         kept = [(k, v) for k, vs in params.items() if k not in ("code", "state") for v in vs]
