@@ -138,8 +138,9 @@ mindyard tenant state alice read_only   # suspend writes; reads go on
 mindyard tenant quota alice --max-bytes 200M --max-file-bytes 2M
 ```
 
-A storage cap counts every vault of the tenant with its git history. Over it, a
-batch that would grow the storage is refused; one that shrinks it still passes.
+A storage cap counts every vault of the tenant with its git history. Every byte a
+batch writes counts against it, since git keeps the previous versions; once the
+cap is reached, only deletions pass.
 
 A refused caller's issuer and subject are logged, for the operator to map. With
 Google, an account that maps to no tenant is refused at sign-in, before it holds a

@@ -10,6 +10,7 @@ message verbatim (they never carry server paths).
 from __future__ import annotations
 
 import functools
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -95,6 +96,15 @@ def _tool_errors[F: Callable[..., object]](fn: F) -> F:
             raise ToolError(str(exc)) from exc
 
     return wrapper  # type: ignore[return-value]
+
+
+_TENANT_LOCKS: dict[Path, threading.Lock] = {}
+_TENANT_LOCKS_GUARD = threading.Lock()
+
+
+def _tenant_write_lock(root: Path) -> threading.Lock:
+    with _TENANT_LOCKS_GUARD:
+        return _TENANT_LOCKS.setdefault(root.resolve(), threading.Lock())
 
 
 def _wiki(wiki: str) -> WikiConfig:
@@ -311,14 +321,6 @@ def build_server(
         tenant = current_tenant()
         if tenant.read_only:
             raise WritesSuspendedError()
-        limits = None
-        if tenant.max_bytes is not None or tenant.max_file_bytes is not None:
-            limits = operations.WriteLimits(
-                max_file_bytes=tenant.max_file_bytes,
-                available_bytes=(
-                    None if tenant.max_bytes is None else tenant.max_bytes - tenant.usage()
-                ),
-            )
         author = git_author(current_identity())
 
         def check(current: str, proposed: str) -> None:
@@ -327,7 +329,20 @@ def build_server(
             except ManifestError as exc:
                 raise ConfigRejectedError(str(exc)) from exc
 
-        result = operations.write_batch(cfg, edits, message, author, check, limits)
+        if tenant.max_bytes is None and tenant.max_file_bytes is None:
+            result = operations.write_batch(cfg, edits, message, author, check)
+        else:
+            # The storage cap covers every wiki of the tenant: measure and write
+            # under one tenant-wide lock, or concurrent batches would each see
+            # the same room left and together overshoot it.
+            with _tenant_write_lock(tenant.root):
+                limits = operations.WriteLimits(
+                    max_file_bytes=tenant.max_file_bytes,
+                    available_bytes=(
+                        None if tenant.max_bytes is None else tenant.max_bytes - tenant.usage()
+                    ),
+                )
+                result = operations.write_batch(cfg, edits, message, author, check, limits)
         config = (cfg.root / CONFIG_FILE).resolve()
         if any((cfg.root / entry["path"]).resolve() == config for entry in result["applied"]):
             # The new definition takes effect at once: labels, entity kinds and

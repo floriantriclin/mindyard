@@ -136,7 +136,7 @@ def _cmd_tenant(args: argparse.Namespace) -> int:
                 for issuer, subject in record.members:
                     print(f"  {issuer} {subject}")
         elif args.action == "add":
-            registry.add_tenant(args.tenant)
+            registry.add_tenant(args.tenant, existing_vaults=args.existing_vaults)
         elif args.action == "remove":
             registry.remove_tenant(args.tenant)
             print(f"Vaults under tenants/{args.tenant}/ were left on disk.", file=sys.stderr)
@@ -214,8 +214,14 @@ def build_parser() -> argparse.ArgumentParser:
     actions = p.add_subparsers(dest="action", required=True)
     actions.add_parser("init", help="create an empty registry")
     actions.add_parser("list", help="list tenants and their members")
+    a = actions.add_parser("add", help="add a tenant")
+    a.add_argument("tenant")
+    a.add_argument(
+        "--existing-vaults",
+        action="store_true",
+        help="its directory already exists and belongs to it (a rebuilt registry)",
+    )
     for name, text in (
-        ("add", "add a tenant"),
         ("remove", "remove a tenant and its members (its vaults stay on disk)"),
         ("touch", "make the running server reload a tenant's vaults"),
     ):

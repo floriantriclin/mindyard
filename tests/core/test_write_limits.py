@@ -42,8 +42,8 @@ def test_a_file_over_the_limit_is_refused_and_nothing_written(alpha: operations.
     assert not (alpha.root / "wiki" / "small.md").exists()
 
 
-def test_growth_beyond_what_is_left_is_refused(alpha: operations.WikiConfig) -> None:
-    with pytest.raises(QuotaExceededError, match="adds 600 B, only 500 B left"):
+def test_writing_more_than_is_left_is_refused(alpha: operations.WikiConfig) -> None:
+    with pytest.raises(QuotaExceededError, match="writes 600 B, only 500 B left"):
         operations.write_batch(
             alpha,
             [_create("wiki/a.md", 300), _create("wiki/b.md", 300)],
@@ -56,18 +56,35 @@ def test_growth_beyond_what_is_left_is_refused(alpha: operations.WikiConfig) -> 
     assert result["applied"] == [{"op": "create", "path": "wiki/a.md"}]
 
 
-def test_over_the_cap_a_shrinking_batch_still_passes(alpha: operations.WikiConfig) -> None:
+def test_rewrites_count_in_full_since_git_keeps_the_old_version(
+    alpha: operations.WikiConfig,
+) -> None:
+    operations.write_batch(alpha, [_create("wiki/a.md", 900)], "m")
+    page = alpha.root / "wiki" / "a.md"
+    version = content_version(page.read_text(encoding="utf-8"))
+    same_size = Operation(
+        op="overwrite", path="wiki/a.md", content="y" * 900, expected_version=version
+    )
+    with pytest.raises(QuotaExceededError, match="writes 900 B, only 500 B left"):
+        operations.write_batch(alpha, [same_size], "m", limits=WriteLimits(available_bytes=500))
+    swap = [
+        Operation(op="delete", path="wiki/a.md", expected_version=version),
+        _create("wiki/b.md", 900),
+    ]
+    with pytest.raises(QuotaExceededError):
+        operations.write_batch(alpha, swap, "m", limits=WriteLimits(available_bytes=500))
+
+
+def test_over_the_cap_only_deletions_pass(alpha: operations.WikiConfig) -> None:
     operations.write_batch(alpha, [_create("wiki/a.md", 900)], "m")
     page = alpha.root / "wiki" / "a.md"
     version = content_version(page.read_text(encoding="utf-8"))
     over = WriteLimits(available_bytes=-400)
-    with pytest.raises(QuotaExceededError, match="only 0 B left"):
-        operations.write_batch(alpha, [_create("wiki/b.md", 1)], "m", limits=over)
     shrink = Operation(
         op="overwrite", path="wiki/a.md", content="short\n", expected_version=version
     )
-    operations.write_batch(alpha, [shrink], "m", limits=over)
-    version = content_version(page.read_text(encoding="utf-8"))
+    with pytest.raises(QuotaExceededError, match="only 0 B left"):
+        operations.write_batch(alpha, [shrink], "m", limits=over)
     delete = Operation(op="delete", path="wiki/a.md", expected_version=version)
     operations.write_batch(alpha, [delete], "m", limits=over)
     assert not page.exists()

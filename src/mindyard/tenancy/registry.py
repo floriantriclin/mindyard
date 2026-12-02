@@ -7,10 +7,12 @@ registry is a database another process (an operator's command, a sign-up
 portal) writes to, and the server reads on every request without restarting.
 
 The server only ever opens the file read-only. Writers go through
-:class:`Registry`, whose methods bump a tenant's ``generation`` whenever what
-the server loaded for it may be stale: the server reloads a tenant when its
-generation moves. A writer that edits the tables by other means must bump it
-too (:meth:`Registry.touch`), or the server keeps serving the old state.
+:class:`Registry`, whose methods give a tenant a new ``generation`` whenever
+what the server loaded for it may be stale: the server reloads a tenant when
+its generation moves. Generations come from one counter for the whole
+registry, so a tenant deleted and created again never reuses a generation the
+server may still hold in cache. A writer that edits the tables by other means
+must call :meth:`Registry.touch` too, or the server keeps serving the old state.
 
 Layout under the data root: ``registry.sqlite`` and ``tenants/<tenant>/<wiki>/``,
 the same vault layout as ``mapped`` mode.
@@ -58,6 +60,11 @@ CREATE TABLE members (
     PRIMARY KEY (issuer, subject)
 ) STRICT;
 CREATE INDEX members_by_tenant ON members(tenant_id);
+CREATE TABLE counter (
+    id    INTEGER PRIMARY KEY CHECK (id = 1),
+    value INTEGER NOT NULL
+) STRICT;
+INSERT INTO counter VALUES (1, 0);
 """
 
 
@@ -93,6 +100,11 @@ def _check_version(conn: sqlite3.Connection, path: Path) -> None:
         )
 
 
+def _next_generation(conn: sqlite3.Connection) -> int:
+    (value,) = conn.execute("UPDATE counter SET value = value + 1 RETURNING value").fetchone()
+    return int(value)
+
+
 def _check_id(tenant_id: str) -> None:
     if not TENANT_ID_RE.match(tenant_id):
         raise RegistryError(
@@ -106,6 +118,7 @@ class Registry:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self.tenants_dir = path.parent / TENANTS_DIR
 
     @classmethod
     def create(cls, path: Path) -> Registry:
@@ -133,11 +146,26 @@ class Registry:
         with closing(_connect(self.path, read_only=False)) as conn, conn:
             yield conn
 
-    def add_tenant(self, tenant_id: str) -> None:
+    def add_tenant(self, tenant_id: str, *, existing_vaults: bool = False) -> None:
+        """Add a tenant. Its directory must not exist, unless ``existing_vaults``.
+
+        ``remove_tenant`` leaves vaults on disk: without this check, an id given
+        again to someone else would hand them the previous owner's vaults.
+        ``existing_vaults`` is for an operator re-registering a tenant on purpose
+        (a registry restored or rebuilt).
+        """
         _check_id(tenant_id)
+        if (self.tenants_dir / tenant_id).exists() and not existing_vaults:
+            raise RegistryError(
+                f"tenants/{tenant_id}/ already exists on disk: it may hold someone else's "
+                "vaults. Move it away, or confirm it belongs to this tenant."
+            )
         try:
             with self._write() as conn:
-                conn.execute("INSERT INTO tenants (id) VALUES (?)", (tenant_id,))
+                conn.execute(
+                    "INSERT INTO tenants (id, generation) VALUES (?, ?)",
+                    (tenant_id, _next_generation(conn)),
+                )
         except sqlite3.IntegrityError:
             raise RegistryError(f"tenant {tenant_id!r} already exists") from None
 
@@ -177,7 +205,8 @@ class Registry:
         """Tell the server to reload this tenant (after a vault was added or removed)."""
         with self._write() as conn:
             updated = conn.execute(
-                "UPDATE tenants SET generation = generation + 1 WHERE id = ?", (tenant_id,)
+                "UPDATE tenants SET generation = ? WHERE id = ?",
+                (_next_generation(conn), tenant_id),
             ).rowcount
         if updated == 0:
             raise RegistryError(f"no tenant {tenant_id!r}")
@@ -188,8 +217,8 @@ class Registry:
             raise RegistryError(f"invalid state {state!r}: expected one of {', '.join(STATES)}")
         with self._write() as conn:
             updated = conn.execute(
-                "UPDATE tenants SET state = ?, generation = generation + 1 WHERE id = ?",
-                (state, tenant_id),
+                "UPDATE tenants SET state = ?, generation = ? WHERE id = ?",
+                (state, _next_generation(conn), tenant_id),
             ).rowcount
         if updated == 0:
             raise RegistryError(f"no tenant {tenant_id!r}")
@@ -205,9 +234,8 @@ class Registry:
                 raise RegistryError(f"{name} must be positive, or None for no limit")
         with self._write() as conn:
             updated = conn.execute(
-                "UPDATE tenants SET max_bytes = ?, max_file_bytes = ?, "
-                "generation = generation + 1 WHERE id = ?",
-                (max_bytes, max_file_bytes, tenant_id),
+                "UPDATE tenants SET max_bytes = ?, max_file_bytes = ?, generation = ? WHERE id = ?",
+                (max_bytes, max_file_bytes, _next_generation(conn), tenant_id),
             ).rowcount
         if updated == 0:
             raise RegistryError(f"no tenant {tenant_id!r}")

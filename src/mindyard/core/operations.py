@@ -275,8 +275,12 @@ def _require(entry: Operation, field_name: str, op: str) -> str:
 class WriteLimits:
     """Size caps a batch must respect, set by whoever hosts the wiki.
 
-    ``available_bytes`` is how much the batch may grow the storage (it may be
-    negative when usage is already over the cap: only shrinking batches pass).
+    ``available_bytes`` is how much more the storage may hold (zero or negative
+    once usage reached the cap). Every byte a batch writes counts against it,
+    even when it replaces as many bytes: git keeps the old version in the
+    history, so an overwrite grows the storage as much as a creation, and a
+    deletion frees nothing. Over the cap, only batches that write nothing (pure
+    deletions) pass.
     """
 
     max_file_bytes: int | None = None
@@ -284,15 +288,14 @@ class WriteLimits:
 
 
 def _check_limits(root: Path, plan: _Plan, limits: WriteLimits) -> None:
-    growth = 0
+    written = 0
     for p, content in plan.writes:
         size = len(content.encode("utf-8"))
         if limits.max_file_bytes is not None and size > limits.max_file_bytes:
             raise FileTooLargeError(p.relative_to(root).as_posix(), size, limits.max_file_bytes)
-        growth += size - (p.stat().st_size if p.is_file() else 0)
-    growth -= sum(p.stat().st_size for p in plan.deletes if p.is_file())
-    if limits.available_bytes is not None and growth > 0 and growth > limits.available_bytes:
-        raise QuotaExceededError(growth, limits.available_bytes)
+        written += size
+    if limits.available_bytes is not None and plan.writes and written > limits.available_bytes:
+        raise QuotaExceededError(written, limits.available_bytes)
 
 
 # Called with (current, proposed) wiki.yaml text; raises ConfigRejectedError.

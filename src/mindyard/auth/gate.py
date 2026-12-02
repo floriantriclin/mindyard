@@ -25,6 +25,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse
 
+import anyio
 from fastmcp.server.auth import AccessToken
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse
@@ -57,7 +58,9 @@ class CallbackGateMixin:
         if not code:
             return response
         stored = await proxy._code_store.get(key=code)
-        if stored is not None and self._admit(await self._verify(stored.idp_tokens)):
+        # The verdict may read a database or the disk: keep it off the event loop.
+        verified = await self._verify(stored.idp_tokens) if stored is not None else None
+        if stored is not None and await anyio.to_thread.run_sync(self._admit, verified):
             return response
 
         await proxy._code_store.delete(key=code)

@@ -277,13 +277,14 @@ class FileTooLargeError(MindyardError):
 
 
 class QuotaExceededError(MindyardError):
-    """Raised when a batch would grow the caller's storage past its limit."""
+    """Raised when a batch would write more than the caller's storage has left."""
 
-    def __init__(self, growth: int, available: int) -> None:
+    def __init__(self, written: int, available: int) -> None:
         super().__init__(
-            f"Storage limit reached: this batch adds {human_size(growth)}, only "
+            f"Storage limit reached: this batch writes {human_size(written)}, only "
             f"{human_size(max(available, 0))} left for this account; nothing was written. "
-            "Deleting pages frees space."
+            "The limit counts every wiki with its full history, so deleting pages does "
+            "not free space: the account owner can raise the limit."
         )
 
 

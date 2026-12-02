@@ -170,6 +170,32 @@ def test_unknown_state_or_tenant_is_refused(data_root: Path) -> None:
         _registry(data_root).set_state("zoe", "active")
 
 
+def test_a_recreated_tenant_never_reuses_a_cached_generation(data_root: Path) -> None:
+    resolver = RegistryTenantResolver(data_root)
+    registry = _registry(data_root)
+    registry.add_tenant("dana")
+    registry.add_member("dana", ISSUER, "sub-dana")
+    dana = Identity(ISSUER, "sub-dana")
+    assert resolver.resolve(dana).read_only is False
+    registry.remove_tenant("dana")
+    registry.add_tenant("dana")
+    registry.add_member("dana", ISSUER, "sub-dana")
+    registry.set_state("dana", "read_only")
+    assert resolver.resolve(dana).read_only is True
+    generations = [r.generation for r in registry.tenants()]
+    assert len(set(generations)) == len(generations)
+
+
+def test_an_id_whose_directory_exists_is_not_handed_out_again(data_root: Path) -> None:
+    registry = _registry(data_root)
+    registry.remove_tenant("bob")
+    with pytest.raises(RegistryError, match="already exists on disk"):
+        registry.add_tenant("bob")
+    registry.add_tenant("bob", existing_vaults=True)
+    registry.add_member("bob", ISSUER, "sub-bob")
+    assert sorted(RegistryTenantResolver(data_root).resolve(BOB).wikis) == ["notes"]
+
+
 def test_one_identity_belongs_to_one_tenant(data_root: Path) -> None:
     with pytest.raises(RegistryError, match="already belongs to tenant 'alice'"):
         _registry(data_root).add_member("bob", ISSUER, "sub-alice")
@@ -221,7 +247,7 @@ def test_tenant_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     capsys.readouterr()
     assert main(["tenant", *root, "list"]) == 0
     out = capsys.readouterr().out
-    assert "alice\tactive\tgeneration 1" in out
+    assert "alice\tactive\tgeneration 2" in out
     assert f"  {ISSUER} sub-alice" in out
     assert main(["tenant", *root, "quota", "alice", "--max-bytes", "200M"]) == 0
     record = _registry(tmp_path).tenants()[0]
