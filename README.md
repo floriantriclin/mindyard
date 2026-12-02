@@ -79,6 +79,10 @@ garden/
   wiki/        # distilled pages, linked with [[wikilinks]] (Obsidian-compatible)
 ```
 
+A vault is a git repository: every write is a commit. `mindyard export garden
+garden.bundle` writes it with its whole history to one file, and `git clone
+garden.bundle garden` restores it anywhere.
+
 ## Authentication
 
 Set `MINDYARD_AUTH`:

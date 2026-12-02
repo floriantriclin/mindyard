@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Git operations for ``write_batch``: atomic commit and rollback.
+"""Git operations for ``write_batch`` (atomic commit and rollback) and export.
 
 Uses the ``git`` binary via ``subprocess`` (no GitPython): git is already a
 container dependency, args are passed as lists (never ``shell=True``), and every
@@ -103,3 +103,24 @@ def rollback(root: Path, start_sha: str, created: list[str]) -> None:
         target = root / rel
         if target.exists():
             target.unlink()
+
+
+def export_bundle(root: Path, target: Path) -> Path:
+    """Write the whole repository, every branch with its history, to one file.
+
+    The result is a git bundle: ``git clone <file> <dir>`` restores a working
+    vault anywhere, no server needed. Written next to ``target`` first and moved
+    into place once verified, so a failure never leaves a partial file behind.
+    An existing ``target`` is never overwritten.
+    """
+    target = target.resolve()
+    if target.exists():
+        raise GitError(f"{target.name} already exists")
+    partial = target.with_name(f".{target.name}.partial")
+    try:
+        _run(root, "bundle", "create", str(partial), "--all")
+        _run(root, "bundle", "verify", str(partial))
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
+    return target

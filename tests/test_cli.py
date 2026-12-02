@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Command line: init, lint, token."""
+"""Command line: init, lint, export, token."""
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -47,3 +48,30 @@ def test_token_new_prints_the_token_once(
     token = capsys.readouterr().out.strip()
     assert TokenStore.load(tmp_path / "tokens.yaml").by_digest == {digest(token): "laptop"}
     assert main(["token", "new", "laptop", "--data-root", str(tmp_path)]) == 2
+
+
+def test_export_writes_a_bundle_that_clones_into_a_working_vault(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    vault = tmp_path / "vaults" / "notes"
+    assert main(["init", str(vault), "--demo"]) == 0
+    bundle = tmp_path / "notes.bundle"
+    capsys.readouterr()
+    assert main(["export", str(vault), str(bundle)]) == 0
+    assert capsys.readouterr().out.strip() == str(bundle.resolve())
+    restored = tmp_path / "restored" / "notes"
+    subprocess.run(["git", "clone", "-q", str(bundle), str(restored)], check=True)
+    log = ["git", "-C", "{}", "log", "--format=%H"]
+    history = [
+        subprocess.run(
+            [part.format(root) for part in log], capture_output=True, text=True, check=True
+        ).stdout
+        for root in (vault, restored)
+    ]
+    assert history[0] == history[1]
+    wikis, problems = discover_wikis(tmp_path / "restored")
+    assert problems == [] and "notes" in wikis
+    assert main(["export", str(vault), str(bundle)]) == 2  # never overwritten
+    assert main(["export", str(tmp_path), str(tmp_path / "x.bundle")]) == 2
+    assert not (tmp_path / "x.bundle").exists()
+    assert sorted(p.name for p in tmp_path.iterdir() if p.name.startswith(".")) == []

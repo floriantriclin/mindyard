@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The ``mindyard`` command line: init, serve, lint, token, tenant."""
+"""The ``mindyard`` command line: init, serve, lint, export, token, tenant."""
 
 from __future__ import annotations
 
@@ -72,6 +72,24 @@ def _cmd_lint(args: argparse.Namespace) -> int:
     report = write_report(wiki, findings)
     print(f"{findings.total} issue(s), {len(findings.items) - findings.total} notice(s): {report}")
     return 1 if findings.total else 0
+
+
+def _cmd_export(args: argparse.Namespace) -> int:
+    from mindyard.core.errors import GitError
+    from mindyard.core.git import export_bundle, is_repo
+
+    root = Path(args.vault)
+    if not is_repo(root):
+        print(f"mindyard export: {root} is not a vault (no git repository)", file=sys.stderr)
+        return 2
+    try:
+        target = export_bundle(root, Path(args.output))
+    except GitError as exc:
+        print(f"mindyard export: {exc}", file=sys.stderr)
+        return 2
+    print(target)
+    print(f"Restore with: git clone {target} <directory>", file=sys.stderr)
+    return 0
 
 
 def _cmd_token(args: argparse.Namespace) -> int:
@@ -179,6 +197,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("vault")
     p.add_argument("--fix", action="store_true", help="escape table-cell wikilink pipes first")
     p.set_defaults(func=_cmd_lint)
+
+    p = sub.add_parser("export", help="write a vault and its whole history to a git bundle")
+    p.add_argument("vault")
+    p.add_argument("output", help="file to create, e.g. notes.bundle")
+    p.set_defaults(func=_cmd_export)
 
     p = sub.add_parser("token", help="mint a bearer token")
     p.add_argument("action", choices=["new"])
