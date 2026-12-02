@@ -44,7 +44,8 @@ and `CONSENT_VERSION`.
 
 The landing page and the legal pages exist in English and French and must say the
 same thing: change both. `fr/index.html` shares its styles and scripts with `index.html`
-verbatim; only the text differs. The French form sends `lang=fr`, which sends the
+verbatim; only the text differs. Both pages use the same section ids: the EN/FR switch in
+the sticky header carries the section in view over to the other language. The French form sends `lang=fr`, which sends the
 endpoint's redirect to `fr/merci.html` and its error page in French. Placeholders in square brackets (`[SIRET]`, `[ADRESSE]`, ...) must be filled
 before deploying: `grep -rn '\[[A-ZÉ][A-ZÉ ]*\]' site/*.html site/fr/` must print nothing.
 
