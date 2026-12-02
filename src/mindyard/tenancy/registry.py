@@ -47,6 +47,8 @@ CREATE TABLE tenants (
     id         TEXT PRIMARY KEY,
     generation INTEGER NOT NULL DEFAULT 0,
     state      TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'read_only')),
+    max_bytes      INTEGER CHECK (max_bytes IS NULL OR max_bytes > 0),
+    max_file_bytes INTEGER CHECK (max_file_bytes IS NULL OR max_file_bytes > 0),
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 ) STRICT;
 CREATE TABLE members (
@@ -70,6 +72,8 @@ class TenantRecord:
     state: State
     created_at: str
     members: tuple[tuple[str, str], ...]
+    max_bytes: int | None = None
+    max_file_bytes: int | None = None
 
 
 def _connect(path: Path, *, read_only: bool) -> sqlite3.Connection:
@@ -190,6 +194,24 @@ class Registry:
         if updated == 0:
             raise RegistryError(f"no tenant {tenant_id!r}")
 
+    def set_quota(self, tenant_id: str, max_bytes: int | None, max_file_bytes: int | None) -> None:
+        """Cap a tenant's storage (all its vaults, history included) and file size.
+
+        ``None`` lifts a cap. A cap below current usage blocks growth, never
+        deletes: the owner can still remove pages to get back under it.
+        """
+        for name, value in (("max_bytes", max_bytes), ("max_file_bytes", max_file_bytes)):
+            if value is not None and value <= 0:
+                raise RegistryError(f"{name} must be positive, or None for no limit")
+        with self._write() as conn:
+            updated = conn.execute(
+                "UPDATE tenants SET max_bytes = ?, max_file_bytes = ?, "
+                "generation = generation + 1 WHERE id = ?",
+                (max_bytes, max_file_bytes, tenant_id),
+            ).rowcount
+        if updated == 0:
+            raise RegistryError(f"no tenant {tenant_id!r}")
+
     def tenant_of(self, issuer: str, subject: str) -> str | None:
         with closing(_connect(self.path, read_only=True)) as conn:
             row = conn.execute(
@@ -201,7 +223,8 @@ class Registry:
     def tenants(self) -> list[TenantRecord]:
         with closing(_connect(self.path, read_only=True)) as conn:
             rows = conn.execute(
-                "SELECT id, generation, state, created_at FROM tenants ORDER BY id"
+                "SELECT id, generation, state, created_at, max_bytes, max_file_bytes "
+                "FROM tenants ORDER BY id"
             ).fetchall()
             members: dict[str, list[tuple[str, str]]] = {}
             for issuer, subject, tenant_id in conn.execute(
@@ -209,8 +232,8 @@ class Registry:
             ):
                 members.setdefault(tenant_id, []).append((issuer, subject))
         return [
-            TenantRecord(tid, generation, state, created, tuple(members.get(tid, ())))
-            for tid, generation, state, created in rows
+            TenantRecord(tid, generation, state, created, tuple(members.get(tid, ())), max_b, max_f)
+            for tid, generation, state, created, max_b, max_f in rows
         ]
 
 
@@ -236,7 +259,7 @@ class RegistryTenantResolver:
             raise NoTenantError()
         with closing(_connect(self._path, read_only=True)) as conn:
             row = conn.execute(
-                "SELECT t.id, t.generation, t.state "
+                "SELECT t.id, t.generation, t.state, t.max_bytes, t.max_file_bytes "
                 "FROM members m JOIN tenants t ON t.id = m.tenant_id "
                 "WHERE m.issuer = ? AND m.subject = ?",
                 identity.key,
@@ -258,7 +281,7 @@ class RegistryTenantResolver:
                 self._cache.pop(tenant_id, None)
                 print(f"[mindyard] tenant {tenant_id!r} unavailable: {exc}", file=sys.stderr)
                 raise NoTenantError() from None
-            tenant = replace(tenant, read_only=read_only)
+            tenant = replace(tenant, read_only=read_only, max_bytes=row[3], max_file_bytes=row[4])
             self._cache[tenant_id] = (generation, tenant)
             return tenant
 

@@ -27,11 +27,13 @@ from .errors import (
     ConfigRejectedError,
     CreateExistsError,
     EmptyBatchError,
+    FileTooLargeError,
     InvalidFileError,
     InvalidScopeError,
     OverwriteMissingError,
     PageNotFoundError,
     ProtectedFileError,
+    QuotaExceededError,
     RawImmutableError,
     RenameDestExistsError,
     ReplaceAmbiguousError,
@@ -267,6 +269,30 @@ def _require(entry: Operation, field_name: str, op: str) -> str:
     if not isinstance(value, str):
         raise InvalidFileError(f"op '{op}' field '{field_name}' must be a string")
     return value
+
+
+@dataclass(frozen=True)
+class WriteLimits:
+    """Size caps a batch must respect, set by whoever hosts the wiki.
+
+    ``available_bytes`` is how much the batch may grow the storage (it may be
+    negative when usage is already over the cap: only shrinking batches pass).
+    """
+
+    max_file_bytes: int | None = None
+    available_bytes: int | None = None
+
+
+def _check_limits(root: Path, plan: _Plan, limits: WriteLimits) -> None:
+    growth = 0
+    for p, content in plan.writes:
+        size = len(content.encode("utf-8"))
+        if limits.max_file_bytes is not None and size > limits.max_file_bytes:
+            raise FileTooLargeError(p.relative_to(root).as_posix(), size, limits.max_file_bytes)
+        growth += size - (p.stat().st_size if p.is_file() else 0)
+    growth -= sum(p.stat().st_size for p in plan.deletes if p.is_file())
+    if limits.available_bytes is not None and growth > 0 and growth > limits.available_bytes:
+        raise QuotaExceededError(growth, limits.available_bytes)
 
 
 # Called with (current, proposed) wiki.yaml text; raises ConfigRejectedError.
@@ -515,6 +541,7 @@ def write_batch(
     message: str,
     author: str | None = None,
     config_check: ConfigCheck | None = None,
+    limits: WriteLimits | None = None,
 ) -> WriteResult:
     """Transactionally apply ``edits`` to the target wiki in one commit.
 
@@ -526,12 +553,15 @@ def write_batch(
     ``author`` (``Name <email>``) attributes the commit to the caller; the
     committer stays the repository's identity. ``config_check`` validates a
     one-time definition of ``wiki.yaml``; without it, the file stays locked.
+    ``limits`` caps file size and storage growth, checked before any write.
     """
     if not edits:
         raise EmptyBatchError()
 
     with _write_lock(cfg.root):
         plan = _plan_ops(cfg, edits, config_check)
+        if limits is not None:
+            _check_limits(cfg.root, plan, limits)
         start_sha = head_sha(cfg.root)
 
         try:

@@ -255,6 +255,38 @@ class GitError(MindyardError):
     """Raised when a git operation fails (commit, rollback, etc.)."""
 
 
+def human_size(size: int) -> str:
+    """Bytes as a short reading for a message: 980 B, 12.5 kB, 3.2 MB."""
+    value = float(size)
+    for unit in ("B", "kB", "MB"):
+        if value < 1000:
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+        value /= 1000
+    return f"{value:.1f} GB"
+
+
+class FileTooLargeError(MindyardError):
+    """Raised when a batch would write a file over the per-file size limit."""
+
+    def __init__(self, user_path: str, size: int, limit: int) -> None:
+        self.user_path = user_path
+        super().__init__(
+            f"'{user_path}' would be {human_size(size)}, over the limit of "
+            f"{human_size(limit)} per file; nothing was written. Split the content."
+        )
+
+
+class QuotaExceededError(MindyardError):
+    """Raised when a batch would grow the caller's storage past its limit."""
+
+    def __init__(self, growth: int, available: int) -> None:
+        super().__init__(
+            f"Storage limit reached: this batch adds {human_size(growth)}, only "
+            f"{human_size(max(available, 0))} left for this account; nothing was written. "
+            "Deleting pages frees space."
+        )
+
+
 class WritesSuspendedError(MindyardError):
     """Raised when the caller's vaults are read-only for now (a suspended account)."""
 

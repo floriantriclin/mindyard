@@ -230,6 +230,36 @@ async def test_a_read_only_tenant_reads_but_cannot_write(tmp_path: Path) -> None
     )
 
 
+async def test_a_tenant_storage_cap_is_enforced(tmp_path: Path) -> None:
+    registry = Registry.create(tmp_path / REGISTRY_FILE)
+    registry.add_tenant("alice")
+    registry.add_member("alice", ISSUER, "a")
+    _vault(tmp_path / "tenants" / "alice", "notes", "Alice")
+    server = build_server(
+        FakeBackend(Identity(ISSUER, "a")),
+        AllowAuthenticated(),
+        RegistryTenantResolver(tmp_path),
+        telemetry=False,
+    )
+    usage = RegistryTenantResolver(tmp_path).resolve(Identity(ISSUER, "a")).usage()
+    registry.set_quota("alice", usage + 5000, 2000)
+
+    def batch(size: int) -> dict[str, Any]:
+        return {
+            "wiki": "notes",
+            "message": "m",
+            "edits": [{"op": "create", "path": f"wiki/p{size}.md", "content": "x" * size}],
+        }
+
+    async with Client(server) as client:
+        with pytest.raises(ToolError, match=r"over the limit of 2\.0 kB per file"):
+            await client.call_tool("write_batch", batch(3000))
+        assert _data(await client.call_tool("write_batch", batch(1500)))["applied"]
+        registry.set_quota("alice", usage + 1000, None)
+        with pytest.raises(ToolError, match="Storage limit reached"):
+            await client.call_tool("write_batch", batch(1600))
+
+
 async def test_policy_refusal_happens_before_tenant_lookup(tmp_path: Path) -> None:
     _vault(tmp_path / "vaults", "notes", "Notes")
     backend = FakeBackend(Identity(ISSUER, "s", "intruder@example.org", True))

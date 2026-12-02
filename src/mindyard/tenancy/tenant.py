@@ -21,6 +21,21 @@ class Tenant:
     wikis: dict[str, Wiki] = field(default_factory=dict)
     # Writes suspended, reads still served (registry mode: a lapsed plan).
     read_only: bool = False
+    # Storage caps in bytes, None for none: every vault with its git history,
+    # and any single file a batch writes.
+    max_bytes: int | None = None
+    max_file_bytes: int | None = None
+
+    def usage(self) -> int:
+        """Bytes on disk under the tenant root, symlinks not followed."""
+        total = 0
+        for path in self.root.rglob("*"):
+            try:
+                if path.is_file() and not path.is_symlink():
+                    total += path.lstat().st_size
+            except OSError:
+                continue
+        return total
 
     def wiki_set(self) -> WikiSet:
         """The core's view: only this tenant's wikis, nothing else."""

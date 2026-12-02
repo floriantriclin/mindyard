@@ -151,6 +151,18 @@ def test_state_changes_reach_the_running_server(data_root: Path) -> None:
     assert resolver.resolve(ALICE).read_only is False
 
 
+def test_quotas_reach_the_running_server(data_root: Path) -> None:
+    resolver = RegistryTenantResolver(data_root)
+    assert resolver.resolve(ALICE).max_bytes is None
+    _registry(data_root).set_quota("alice", 5_000_000, 100_000)
+    alice = resolver.resolve(ALICE)
+    assert (alice.max_bytes, alice.max_file_bytes) == (5_000_000, 100_000)
+    assert 0 < alice.usage() < 5_000_000
+    assert resolver.resolve(BOB).max_bytes is None
+    with pytest.raises(RegistryError, match="positive"):
+        _registry(data_root).set_quota("alice", 0, None)
+
+
 def test_unknown_state_or_tenant_is_refused(data_root: Path) -> None:
     with pytest.raises(RegistryError, match="invalid state"):
         _registry(data_root).set_state("alice", "deleted")
@@ -211,6 +223,11 @@ def test_tenant_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str])
     out = capsys.readouterr().out
     assert "alice\tactive\tgeneration 1" in out
     assert f"  {ISSUER} sub-alice" in out
+    assert main(["tenant", *root, "quota", "alice", "--max-bytes", "200M"]) == 0
+    record = _registry(tmp_path).tenants()[0]
+    assert (record.max_bytes, record.max_file_bytes) == (200_000_000, None)
+    with pytest.raises(SystemExit):
+        main(["tenant", *root, "quota", "alice", "--max-bytes", "lots"])
     assert main(["tenant", *root, "state", "alice", "read_only"]) == 0
     assert _registry(tmp_path).tenants()[0].state == "read_only"
     assert main(["tenant", *root, "member-remove", ISSUER, "sub-alice"]) == 0

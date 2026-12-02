@@ -308,8 +308,17 @@ def build_server(
         {commit, applied}.
         """
         cfg = _wiki(wiki)
-        if current_tenant().read_only:
+        tenant = current_tenant()
+        if tenant.read_only:
             raise WritesSuspendedError()
+        limits = None
+        if tenant.max_bytes is not None or tenant.max_file_bytes is not None:
+            limits = operations.WriteLimits(
+                max_file_bytes=tenant.max_file_bytes,
+                available_bytes=(
+                    None if tenant.max_bytes is None else tenant.max_bytes - tenant.usage()
+                ),
+            )
         author = git_author(current_identity())
 
         def check(current: str, proposed: str) -> None:
@@ -318,7 +327,7 @@ def build_server(
             except ManifestError as exc:
                 raise ConfigRejectedError(str(exc)) from exc
 
-        result = operations.write_batch(cfg, edits, message, author, check)
+        result = operations.write_batch(cfg, edits, message, author, check, limits)
         config = (cfg.root / CONFIG_FILE).resolve()
         if any((cfg.root / entry["path"]).resolve() == config for entry in result["applied"]):
             # The new definition takes effect at once: labels, entity kinds and

@@ -112,6 +112,7 @@ def _cmd_tenant(args: argparse.Namespace) -> int:
             for record in registry.tenants():
                 print(
                     f"{record.id}\t{record.state}\tgeneration {record.generation}"
+                    f"\tmax {record.max_bytes or '-'} B, {record.max_file_bytes or '-'} B/file"
                     f"\tcreated {record.created_at}"
                 )
                 for issuer, subject in record.members:
@@ -129,10 +130,27 @@ def _cmd_tenant(args: argparse.Namespace) -> int:
             registry.touch(args.tenant)
         elif args.action == "state":
             registry.set_state(args.tenant, args.state)
+        elif args.action == "quota":
+            registry.set_quota(args.tenant, args.max_bytes, args.max_file_bytes)
     except RegistryError as exc:
         print(f"mindyard tenant: {exc}", file=sys.stderr)
         return 2
     return 0
+
+
+def _size(text: str) -> int:
+    """A byte count, with an optional K, M or G suffix (powers of 1000)."""
+    units = {"K": 1000, "M": 1000**2, "G": 1000**3}
+    text = text.strip().upper().removesuffix("B")
+    factor = units.get(text[-1:], 1)
+    digits = text[:-1] if text[-1:] in units else text
+    try:
+        value = int(digits) * factor
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a size: {text!r}") from None
+    if value <= 0:
+        raise argparse.ArgumentTypeError("a size must be positive")
+    return value
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -183,6 +201,10 @@ def build_parser() -> argparse.ArgumentParser:
     a = actions.add_parser("state", help="suspend writes (read_only) or restore them (active)")
     a.add_argument("tenant")
     a.add_argument("state", choices=["active", "read_only"])
+    a = actions.add_parser("quota", help="cap storage and file size (omit a cap to lift it)")
+    a.add_argument("tenant")
+    a.add_argument("--max-bytes", type=_size, help="all vaults with history, e.g. 200M")
+    a.add_argument("--max-file-bytes", type=_size, help="any single file, e.g. 2M")
     a = actions.add_parser("member-add", help="map an identity (issuer, subject) to a tenant")
     a.add_argument("tenant")
     a.add_argument("issuer")
