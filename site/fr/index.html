@@ -50,8 +50,8 @@
   "image": "https://mindyard.dev/og.png",
   "offers": [
     {"@type": "Offer", "name": "Auto-hébergé", "price": "0", "priceCurrency": "EUR"},
-    {"@type": "Offer", "name": "mindyard hébergé, Base", "url": "https://mindyard.dev/fr/tarifs.html", "price": "4", "priceCurrency": "EUR",
-     "priceSpecification": {"@type": "UnitPriceSpecification", "price": "4", "priceCurrency": "EUR", "billingDuration": "P1M", "valueAddedTaxIncluded": true}}
+    {"@type": "Offer", "name": "mindyard hébergé, Base", "url": "https://mindyard.dev/fr/tarifs.html", "price": "3.99", "priceCurrency": "EUR",
+     "priceSpecification": {"@type": "UnitPriceSpecification", "price": "3.99", "priceCurrency": "EUR", "billingDuration": "P1M", "valueAddedTaxIncluded": true}}
   ]
 }
 </script>
@@ -70,7 +70,7 @@
     {"@type": "Question", "name": "Quels clients fonctionnent avec mindyard ?",
      "acceptedAnswer": {"@type": "Answer", "text": "Tout client MCP : Claude Desktop et Claude Code le lancent en local par stdio, Claude.ai joint un serveur déployé par un connecteur personnalisé avec connexion Google, et les clients distants utilisent un jeton bearer en HTTP streamable."}},
     {"@type": "Question", "name": "Combien ça coûte ?",
-     "acceptedAnswer": {"@type": "Answer", "text": "L'auto-hébergement ne coûte rien : mindyard est un logiciel libre sous AGPL-3.0. mindyard hébergé, en France, coûte 4 € par mois ou 40 € par an pour 3 coffres, après 14 jours d'essai gratuit sans carte."}}
+     "acceptedAnswer": {"@type": "Answer", "text": "L'auto-hébergement ne coûte rien : mindyard est un logiciel libre sous AGPL-3.0. mindyard hébergé, en France, coûte 3,99 € par mois ou 39,90 € par an pour 3 coffres, après 14 jours d'essai gratuit sans carte."}}
   ]
 }
 </script>
@@ -310,7 +310,7 @@ claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --
     </div>
     <div class="ctas">
       <a class="btn btn-accent" href="#quickstart">L'auto-héberger, gratuitement</a>
-      <a class="btn btn-ghost" href="#plans">Hébergé en France, 4 € par mois</a>
+      <a class="btn btn-ghost" href="#plans">Hébergé en France, 3,99 € par mois</a>
     </div>
   </div>
 
@@ -332,9 +332,9 @@ claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --
         <div class="offer featured">
           <span class="badge">Ouverture prochaine</span>
           <h3>Hébergé, en France</h3>
-          <p class="offer-price">4 € <small>par mois, ou 40 € par an</small></p>
+          <p class="offer-price">3,99 € <small>par mois, ou 39,90 € par an</small></p>
           <ul>
-            <li>3 coffres et 500 Mo, historique compris ; 5 coffres de plus pour 3 € par mois</li>
+            <li>3 coffres et 500 Mo, historique compris ; 5 coffres de plus pour 2,99 € par mois</li>
             <li>Prêt pour Claude.ai : connexion Google et une seule URL de connecteur</li>
             <li>Toujours exportable en dépôt git à cloner</li>
             <li>14 jours d'essai gratuit, sans carte</li>
@@ -547,7 +547,7 @@ and retry.</span></code></pre></div>
       <div class="hosted">
         <h2 id="hosted-h">mindyard hébergé : la liste d'attente</h2>
         <p>Pour qui préfère ne pas faire tourner de serveur et veut savoir où vivent ses notes : hébergé en France par un opérateur identifié, chaque changement consigné dans git, et votre wiki toujours à vous, à emporter sous forme de dépôt à cloner.</p>
-        <p>Ouverture prochaine, à 4 € par mois pour 3 coffres après 14 jours d'essai gratuit. Laissez votre adresse pour être prévenu. <a href="/fr/tarifs.html">Tarifs complets, règles d'essai et de résiliation</a></p>
+        <p>Ouverture prochaine, à 3,99 € par mois pour 3 coffres après 14 jours d'essai gratuit. Laissez votre adresse pour être prévenu. <a href="/fr/tarifs.html">Tarifs complets, règles d'essai et de résiliation</a></p>
         <form class="wl" method="post" action="/api/waitlist">
           <input type="hidden" name="lang" value="fr">
           <div class="field">
@@ -574,7 +574,7 @@ and retry.</span></code></pre></div>
       <details><summary>Est-ce compatible avec Obsidian ?</summary><p>Oui. Un coffre, c'est du Markdown simple avec des <code>[[wikilinks]]</code> et un frontmatter YAML. Ouvrez-le dans Obsidian ou n'importe quel éditeur ; vos modifications y sont protégées par le même contrôle de version que celles du modèle.</p></details>
       <details><summary>Quels clients fonctionnent avec mindyard ?</summary><p>Tout client MCP : Claude Desktop et Claude Code le lancent en local par stdio, Claude.ai joint un serveur déployé par un connecteur personnalisé avec connexion Google, et les clients distants utilisent un jeton bearer en HTTP streamable.</p></details>
       <details><summary>Puis-je tenir plusieurs wikis ?</summary><p>Oui. Chaque répertoire de <code>vaults/</code> qui contient un <code>wiki.yaml</code> est servi comme un wiki à part, et le modèle en choisit un par opération.</p></details>
-      <details><summary>Combien ça coûte ?</summary><p>L'auto-hébergement ne coûte rien : mindyard est un logiciel libre sous AGPL-3.0. mindyard hébergé, en France, coûte 4 € par mois ou 40 € par an pour 3 coffres, après 14 jours d'essai gratuit sans carte ; voir les <a href="/fr/tarifs.html">tarifs</a>.</p></details>
+      <details><summary>Combien ça coûte ?</summary><p>L'auto-hébergement ne coûte rien : mindyard est un logiciel libre sous AGPL-3.0. mindyard hébergé, en France, coûte 3,99 € par mois ou 39,90 € par an pour 3 coffres, après 14 jours d'essai gratuit sans carte ; voir les <a href="/fr/tarifs.html">tarifs</a>.</p></details>
     </div>
   </section>
 </main>
