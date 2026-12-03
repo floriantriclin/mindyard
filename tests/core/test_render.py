@@ -22,8 +22,20 @@ def test_bare_link_in_parens_is_removed() -> None:
     assert strip_wikilinks(src) == "notes from the reading group."
 
 
-def test_bare_link_inline_is_removed_and_spacing_tidied() -> None:
-    assert strip_wikilinks("see [[wiki/entities/people/ada-north]] please") == ("see please")
+def test_bare_link_inline_shows_the_page_name() -> None:
+    assert strip_wikilinks("see [[wiki/entities/people/ada-north]] please") == (
+        "see ada-north please"
+    )
+
+
+def test_index_line_keeps_its_subject() -> None:
+    # The index format mindyard proposes: the link is the subject of the line.
+    src = "- [[wiki/concepts/rag]]: retrieval at question time.\n- [[tomato.md]]: a plant."
+    assert strip_wikilinks(src) == "- rag: retrieval at question time.\n- tomato: a plant."
+
+
+def test_bare_link_with_heading_shows_the_page_name() -> None:
+    assert strip_wikilinks("cf. [[wiki/notes/plan#Budget]] ici") == "cf. plan ici"
 
 
 def test_aliased_with_heading_target_keeps_alias() -> None:
@@ -44,12 +56,12 @@ def test_multiple_links_one_line() -> None:
     assert strip_wikilinks(src) == "avec Alice et Bob"
 
 
-def test_bare_link_with_brackets_in_target_is_stripped() -> None:
+def test_bare_link_with_brackets_in_target_is_rendered() -> None:
     # A raw/ attachment whose filename carries brackets: excluding every bracket
     # left the whole "[[...]]" in the rendered output, which is exactly what
     # read_page promises never to show.
     src = "source [[raw/notes/[important] Note suivi dossiers_v07042026]] ok"
-    assert strip_wikilinks(src) == "source ok"
+    assert strip_wikilinks(src) == "source [important] Note suivi dossiers_v07042026 ok"
 
 
 def test_aliased_link_with_brackets_in_target_keeps_alias() -> None:
@@ -75,12 +87,16 @@ def test_author_spacing_away_from_links_is_kept() -> None:
     assert strip_wikilinks(src) == "voir Alice :  deux espaces  ici  \nligne suivante"
 
 
-def test_consecutive_bare_links_leave_one_space() -> None:
-    assert strip_wikilinks("avant [[a]] [[b]] après") == "avant après"
+def test_consecutive_bare_links_keep_their_spacing() -> None:
+    assert strip_wikilinks("avant [[a]] [[b]] après") == "avant a b après"
 
 
 def test_bare_link_before_punctuation() -> None:
-    assert strip_wikilinks("voir [[a]].") == "voir."
+    assert strip_wikilinks("voir [[a]].") == "voir a."
+
+
+def test_consecutive_citations_leave_no_gap() -> None:
+    assert strip_wikilinks("fait ([[a]]) ([[b]]).") == "fait."
 
 
 def _write(root: Path, rel: str, content: str) -> None:

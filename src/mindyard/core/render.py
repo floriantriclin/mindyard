@@ -9,8 +9,11 @@ which must preserve ``[[...]]`` verbatim when writing back.
 
 Rules:
 - ``[[target|alias]]`` -> keep ``alias`` (it is real prose in the sentence).
-- ``[[target]]``       -> remove entirely (bare target is just a filename, of no
-  use in display); drop a wrapping empty ``(...)`` and tidy stray whitespace.
+- ``[[target]]``       -> the page's name: the last path segment of the target,
+  without heading anchor or ``.md``. In an index line (``- [[page]]: what it
+  is``) the link *is* the subject; dropping it left ``-: what it is``.
+- ``([[target]])``     -> removed with its parentheses: a citation, noise in
+  display; stray whitespace is tidied.
 
 The write path has one normalisation of its own, :func:`escape_table_pipes`: an
 aliased wikilink in a Markdown table cell must escape its pipe (``[[a\\|b]]``),
@@ -47,8 +50,15 @@ _ALIASED = re.compile(rf"!?\[\[{_INNER_NO_PIPE}\|({_INNER_NO_PIPE})\]\]")
 # remove the whole parenthesised reference, including the leading space.
 _BARE_IN_PARENS = re.compile(rf"[ \t]*\(\s*!?\[\[{_INNER}\]\]\s*\)")
 
-# Any remaining bare link.
-_BARE = re.compile(rf"!?\[\[{_INNER}\]\]")
+# Any remaining bare link, capturing its target.
+_BARE = re.compile(rf"!?\[\[({_INNER})\]\]")
+
+
+def _page_name(match: re.Match[str]) -> str:
+    target = match.group(1).split("#", 1)[0].strip().rstrip("/")
+    name = target.rsplit("/", 1)[-1]
+    return name.removesuffix(".md") or target or match.group(1)
+
 
 # Tidy passes, applied only where a link was removed: a placeholder marks the
 # spot. Tidying the whole text instead also ate the author's own spacing, such
@@ -67,7 +77,8 @@ def _close_gap(match: re.Match[str]) -> str:
 def strip_wikilinks(text: str) -> str:
     """Return ``text`` with Obsidian wikilinks removed for display.
 
-    Aliased links collapse to their alias; bare links are dropped. The result is
+    Aliased links collapse to their alias, bare links to the page's name, and a
+    bare link in its own parentheses (a citation) is dropped. The result is
     plain prose with no ``[[...]]`` and no dangling empty parentheses.
     """
     # Order matters: resolve aliased links first so "[[a|b]]" becomes "b" and is
@@ -76,7 +87,7 @@ def strip_wikilinks(text: str) -> str:
     if _GAP in text:  # never in Markdown; kept out so that the markers stay unambiguous
         text = text.replace(_GAP, "")
     text = _BARE_IN_PARENS.sub(_GAP, text)
-    text = _BARE.sub(_GAP, text)
+    text = _BARE.sub(_page_name, text)
     # Clean up the whitespace left by the removals, and only there.
     text = _GAP_RUN.sub(_GAP, text)
     text = _GAP_BEFORE_PUNCT.sub("", text)
