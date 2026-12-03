@@ -330,7 +330,6 @@ claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --
           <div class="actions"><a class="btn btn-ghost" href="#quickstart">Démarrage rapide</a></div>
         </div>
         <div class="offer featured">
-          <span class="badge">Lancement</span>
           <h3>Hébergé, en France</h3>
           <p class="offer-price">3,99 € <small>par mois, ou 39,90 € par an</small></p>
           <ul>
@@ -339,7 +338,7 @@ claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --
             <li>Toujours exportable en dépôt git à cloner</li>
             <li>14 jours d'essai gratuit, sans carte</li>
           </ul>
-          <div class="actions"><a class="btn btn-accent" href="#hosted">S'inscrire sur la liste d'attente</a><a href="/fr/tarifs.html">Tarifs complets</a></div>
+          <div class="actions"><a class="btn btn-accent" href="https://app.mindyard.dev/">Essayer gratuitement</a><a href="/fr/tarifs.html">Tarifs complets</a></div>
         </div>
       </div>
     </div>
@@ -545,23 +544,10 @@ and retry.</span></code></pre></div>
   <section id="hosted" aria-labelledby="hosted-h">
     <div class="wrap">
       <div class="hosted">
-        <h2 id="hosted-h">mindyard hébergé : lancement</h2>
+        <h2 id="hosted-h">mindyard hébergé</h2>
         <p>Pour qui préfère ne pas faire tourner de serveur et veut savoir où vivent ses notes : hébergé en France par un opérateur identifié, chaque changement consigné dans git, et votre wiki toujours à vous, à emporter sous forme de dépôt à cloner.</p>
-        <p>Les abonnements ouvrent très prochainement sur <strong>app.mindyard.dev</strong> : 3,99 € par mois pour 3 coffres après 14 jours d'essai gratuit, paiement assuré par Paddle. Laissez votre adresse pour être prévenu le jour de l'ouverture. <a href="/fr/tarifs.html">Tarifs complets, règles d'essai et de résiliation</a></p>
-        <form class="wl" method="post" action="/api/waitlist">
-          <input type="hidden" name="lang" value="fr">
-          <div class="field">
-            <label for="wl-email">Adresse électronique</label>
-            <input id="wl-email" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="vous@exemple.fr">
-          </div>
-          <div class="hp" aria-hidden="true">
-            <label for="wl-website">Laissez ce champ vide</label>
-            <input id="wl-website" name="website" type="text" tabindex="-1" autocomplete="off">
-          </div>
-          <label class="consent"><input type="checkbox" name="consent" value="yes" required> <span>Conserver mon adresse pour me prévenir de l'ouverture de la version hébergée, et pour rien d'autre. Elle est supprimée au plus tard 12 mois après. <a href="/fr/confidentialite.html">Politique de confidentialité</a></span></label>
-          <button class="btn btn-accent" type="submit">M'inscrire sur la liste d'attente</button>
-          <p class="note">Un seul courriel à l'ouverture, pas de lettre d'information. Aucun courriel de confirmation n'est envoyé.</p>
-        </form>
+        <p>Connectez-vous avec Google sur <strong>app.mindyard.dev</strong> : 14 jours d'essai gratuit, sans carte, puis 3,99 € par mois pour 3 coffres, paiement assuré par Paddle. <a href="/fr/tarifs.html">Tarifs complets, règles d'essai et de résiliation</a></p>
+        <p><a class="btn btn-accent" href="https://app.mindyard.dev/">Commencer les 14 jours d'essai</a></p>
       </div>
     </div>
   </section>
