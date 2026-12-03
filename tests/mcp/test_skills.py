@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The mindyard skill: served per tenant, behind the gate, through SEP-2640."""
+"""The mindyard skill: served behind the gate, through SEP-2640, the same for all."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from mcp.types import TextResourceContents
 from mindyard.auth import AllowAll, AllowAuthenticated, EmailAllowlist, NoAuth
 from mindyard.identity import Identity
 from mindyard.mcp import build_server
-from mindyard.mcp.skills import MAX_DESCRIPTION, describe
+from mindyard.mcp.skills import packaged_skill
 from mindyard.tenancy import SingleTenantResolver, load_mapped_resolver, load_tenant
 from tests.conftest import git_init, make_wiki
 from tests.mcp.test_server import ISSUER, FakeBackend, refused_by_the_gate
@@ -47,15 +47,14 @@ def _single(vaults: Path, policy: Any = None) -> tuple[FastMCP[Any], FakeBackend
     return server, backend
 
 
-async def test_the_skill_names_the_callers_vaults(tmp_path: Path) -> None:
+async def test_the_packaged_skill_is_served_verbatim(tmp_path: Path) -> None:
     _vault(tmp_path / "vaults", "garden", "Garden", "Sowing and harvests")
-    _vault(tmp_path / "vaults", "reading", "Reading", "Notes on books.")
     server, _ = _single(tmp_path / "vaults")
     async with _client(server) as client:
         skills = await client.list_skills()
         assert [s.uri for s in skills] == [SKILL_URI]
-        description = skills[0].frontmatter.description
-        assert "Garden (Sowing and harvests); Reading (Notes on books)." in description
+        assert skills[0].frontmatter.description == packaged_skill().description
+        assert "Garden" not in skills[0].frontmatter.description
         assert (await client.get_skill(SKILL_URI)).uri == SKILL_URI
         contents = await client.read_resource(SKILL_URI)
     body = contents[0]
@@ -63,9 +62,11 @@ async def test_the_skill_names_the_callers_vaults(tmp_path: Path) -> None:
     assert "## When to reach for the wikis" in body.text and "write_batch" in body.text
 
 
-async def test_each_tenant_sees_only_its_own_vaults(tmp_path: Path) -> None:
+async def test_the_skill_does_not_change_with_tenants_or_wikis(tmp_path: Path) -> None:
+    # Hosts list skills once per connection: a digest that moved with the
+    # caller's wikis made every new conversation start with a failed load.
     _vault(tmp_path / "tenants" / "alice", "notes", "Alice notes", "Alice's subjects")
-    _vault(tmp_path / "tenants" / "bob", "notes", "Bob notes", "Bob's subjects")
+    (tmp_path / "tenants" / "bob").mkdir(parents=True)
     (tmp_path / "tenants.yaml").write_text(
         f"""\
 tenants:
@@ -78,12 +79,16 @@ tenants:
     server = build_server(
         backend, AllowAuthenticated(), load_mapped_resolver(tmp_path), telemetry=False
     )
-    for subject, mine, theirs in [("a", "Alice", "Bob"), ("b", "Bob", "Alice")]:
+    entries = []
+    for subject in ["a", "b"]:
         backend.caller = Identity(ISSUER, subject)
         async with _client(server) as client:
-            description = (await client.list_skills())[0].frontmatter.description
-        assert mine in description
-        assert theirs not in description
+            entries.append((await client.list_skills())[0].model_dump())
+    _vault(tmp_path / "tenants" / "alice", "more", "More notes", "Other subjects")
+    backend.caller = Identity(ISSUER, "a")
+    async with _client(server) as client:
+        entries.append((await client.list_skills())[0].model_dump())
+    assert entries[0] == entries[1] == entries[2]
 
 
 async def test_a_refused_caller_gets_no_skill(
@@ -96,11 +101,11 @@ async def test_a_refused_caller_gets_no_skill(
             await client.list_skills()
 
 
-async def test_a_tenant_without_vaults_gets_no_skill(tmp_path: Path) -> None:
+async def test_a_tenant_without_vaults_still_gets_the_skill(tmp_path: Path) -> None:
     (tmp_path / "vaults").mkdir()
     server, _ = _single(tmp_path / "vaults")
     async with _client(server) as client:
-        assert await client.list_skills() == []
+        assert [s.uri for s in await client.list_skills()] == [SKILL_URI]
 
 
 async def test_a_client_without_the_extension_still_uses_the_tools(tmp_path: Path) -> None:
@@ -108,25 +113,6 @@ async def test_a_client_without_the_extension_still_uses_the_tools(tmp_path: Pat
     server, _ = _single(tmp_path / "vaults")
     async with Client(server) as client:
         assert {t.name for t in await client.list_tools()} >= {"list_wikis", "write_batch"}
-
-
-def test_the_description_stays_within_the_format_limit(tmp_path: Path) -> None:
-    for i in range(30):
-        _vault(tmp_path / "vaults", f"v{i:02}", f"Vault {i:02}", "A long subject line " * 12)
-    description = describe(load_tenant("default", tmp_path / "vaults"))
-    assert description is not None
-    assert len(description) <= MAX_DESCRIPTION
-    assert description.startswith("The method for the user's personal Markdown wikis")
-    assert "Load it before the first call" in description
-    assert "Vault 00 (" in description
-    assert description.endswith(" more, see list_wikis.")
-
-
-def test_a_multiline_description_is_flattened(tmp_path: Path) -> None:
-    _vault(tmp_path / "vaults", "garden", "Garden", '"Sowing\\n\\nand   harvests"')
-    description = describe(load_tenant("default", tmp_path / "vaults"))
-    assert description is not None
-    assert "Garden (Sowing and harvests)." in description
 
 
 async def test_telemetry_records_the_skill_exchanges(

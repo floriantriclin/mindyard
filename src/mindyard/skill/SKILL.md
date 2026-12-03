@@ -1,6 +1,6 @@
 ---
 name: mindyard
-description: The method for the user's personal Markdown wikis on a mindyard MCP server. Load it before the first call to that server's tools, even for a simple lookup. Covers answering a question from a wiki, ingesting a source, saving a fact or decision, and reviewing the lint report.
+description: The method for the user's personal Markdown wikis on a mindyard MCP server. Reach for the wikis whenever a request may touch something the user has recorded, before answering from general knowledge, and load this skill before the first call to that server's tools, even for a simple lookup. Covers answering a question from a wiki, ingesting a source, saving a fact or decision, and reviewing the lint report.
 ---
 
 # mindyard

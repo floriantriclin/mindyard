@@ -165,8 +165,8 @@ uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 ```
 
 The editorial method is a skill, `src/mindyard/skill/SKILL.md`. Clients that
-support the MCP Skills extension receive it from the server, its description
-naming the caller's own wikis; for the others, install that folder as a skill.
+support the MCP Skills extension receive it from the server; for the others,
+install that folder as a skill.
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Contributors
 sign a license agreement ([CLA.md](CLA.md)). Security issues: [SECURITY.md](SECURITY.md).
