@@ -2,8 +2,16 @@
 
 <!-- mcp-name: io.github.floriantriclin/mindyard -->
 
-Your personal LLM wiki: a git-versioned Markdown vault, served over MCP to
-Claude.ai, Claude Desktop, Claude Code or any MCP client.
+Your personal LLM wiki: a git-versioned Markdown vault that your AI reads, searches
+and edits over MCP, from Claude, ChatGPT, Mistral's Vibe, GitHub Copilot, Gemini CLI
+and any MCP client, on the web, on the desktop and on your phone.
+
+> **Don't want to run a server?** [mindyard.dev](https://mindyard.dev/?ref=github)
+> hosts it for you: hosted in France, Google sign-in, nothing to install, works with
+> ChatGPT (free plan included), Claude and Vibe. €3.99 a month for three vaults,
+> 14-day free trial, no card required. [Try it](https://mindyard.dev/?ref=github) ·
+> [Compatibility](https://mindyard.dev/compatibility.html?ref=github) ·
+> [Pricing](https://mindyard.dev/pricing.html?ref=github)
 
 The model reads, searches and edits your wiki through six tools. The server does
 the bookkeeping that keeps the wiki trustworthy, and no model runs on it:
@@ -15,13 +23,36 @@ the bookkeeping that keeps the wiki trustworthy, and no model runs on it:
 - **write zones**: sources in `raw/` are create-only, the index, log and schema
   cannot be deleted, and `wiki.yaml` (the rules) is read-only for the model,
   except to define a new vault once, with your agreement;
-- **the protocol travels with the server**: clients without any skill still get
-  the method through the MCP instructions and tool descriptions;
+- **the method travels with the server**: the editorial method is a skill, served
+  through the MCP Skills extension to clients that support it, and carried by the
+  MCP instructions and tool descriptions for the others; nothing to install on the
+  client side;
 - **a deterministic linter** checks links, orphans, frontmatter and the rules
   your `wiki.yaml` declares (required fields, closed status lists, statuses
-  implied by dates).
+  implied by dates);
+- **one memory for every AI**: a vault filled from Claude is read and completed
+  from ChatGPT, and the other way round. The vault is plain Markdown with
+  `[[wikilinks]]`, so it also opens as-is in Obsidian.
 
-Status: early release (0.3). Website: [mindyard.dev](https://mindyard.dev).
+Status: early release (0.3). Hosted offer and website: [mindyard.dev](https://mindyard.dev/?ref=github).
+
+## Which AI can connect
+
+| Client | How | Self-hosted | Notes |
+|---|---|---|---|
+| Claude (claude.ai, desktop, mobile) | custom connector, OAuth | `MINDYARD_AUTH=google` | every plan; Free allows one custom connector; then also on mobile |
+| Claude Code, Claude Desktop | stdio or HTTP | `--stdio`, or a bearer token | see Quickstart |
+| ChatGPT | custom MCP server, OAuth | `MINDYARD_AUTH=google` | added on the web, then also in the mobile app; free plan tested; Pro is read-only |
+| Vibe by Mistral AI (formerly Le Chat) | custom connector, OAuth | `MINDYARD_AUTH=google` | Free, Pro and Student add it themselves; Team and Enterprise through an admin |
+| GitHub Copilot in VS Code | `MCP: Add Server`, HTTP | OAuth or bearer | Business and Enterprise: per the organization's policy |
+| Gemini CLI | `gemini mcp add --transport http` | OAuth (local browser) | |
+| Microsoft Copilot Studio | Model Context Protocol tool | OAuth | not in the defaults: set `MINDYARD_ALLOWED_REDIRECT_URIS` to the defaults plus `https://global.consent.azure-apim.net/redirect/*` |
+
+OAuth hands sign-in codes only to the redirect URIs in
+`MINDYARD_ALLOWED_REDIRECT_URIS`; the defaults cover Claude, ChatGPT, Vibe, VS Code
+(and Insiders) and loopback clients such as Claude Code and Gemini CLI. The hosted offer keeps an up-to-date
+[compatibility page](https://mindyard.dev/compatibility.html?ref=github), plan by
+plan.
 
 ## Quickstart
 
@@ -60,11 +91,12 @@ while testing the other: they expose the same tools, and the model may pick eith
 
 Over HTTP instead, `MINDYARD_DATA_ROOT=./data mindyard serve` listens on
 `http://127.0.0.1:8787/mcp`, without auth and on loopback only; authentication
-below opens it to Claude.ai and remote clients.
+below opens it to Claude.ai, ChatGPT, Vibe and other remote clients.
 
-To reach your wiki from Claude.ai on the web and on your phone, deploy it on a
-server: [step-by-step guide for a VPS](docs/deploy-vps.md) (Google sign-in, systemd,
-Caddy or nginx).
+To reach your wiki from the web and from your phone, deploy it on a server:
+[step-by-step guide for a VPS](https://github.com/floriantriclin/mindyard/blob/main/docs/deploy-vps.md)
+(Google sign-in, systemd, Caddy or nginx). Or let
+[mindyard.dev](https://mindyard.dev/?ref=github) run it for you.
 
 `mindyard init DIR` without `--demo` creates an empty vault. Every directory under
 `<data root>/vaults/` holding a `wiki.yaml` is served as one wiki.
@@ -85,6 +117,22 @@ A vault is a git repository: every write is a commit. `mindyard export garden
 garden.bundle` writes it with its whole history to one file, and `git clone
 garden.bundle garden` restores it anywhere.
 
+A new vault starts blank. Your AI offers to define it with you first: what it is
+for, then two to four kinds of pages with a few required fields and statuses. Once
+you agree, it writes `schema.md` and `wiki.yaml` in one batch, and `wiki.yaml` is
+then locked for the model.
+
+## The skill
+
+The editorial method (how to route between wikis, read before writing, present a
+plan before every batch, ingest a source, answer from the wiki) lives in one file,
+[`src/mindyard/skill/SKILL.md`](https://github.com/floriantriclin/mindyard/blob/main/src/mindyard/skill/SKILL.md).
+
+- Clients that support the **MCP Skills extension** receive it from the server,
+  along with the tools: nothing to install, and every client gets the same version.
+- The others get the essentials through the server's MCP instructions and the tool
+  descriptions; you can also install that folder as a skill in your client.
+
 ## Authentication
 
 Set `MINDYARD_AUTH`:
@@ -92,8 +140,8 @@ Set `MINDYARD_AUTH`:
 | Value | For | Notes |
 |---|---|---|
 | `none` | local use | refuses to listen beyond loopback |
-| `bearer` | remote Claude Code or Desktop, scripts | `mindyard token new laptop` prints a token once; only its SHA-256 is stored |
-| `google` | Claude.ai (OAuth) | needs `MINDYARD_BASE_URL`, `MINDYARD_GOOGLE_CLIENT_ID`, `MINDYARD_GOOGLE_CLIENT_SECRET`, `MINDYARD_ALLOWED_EMAILS`; an account off the list is refused at sign-in |
+| `bearer` | remote Claude Code or Desktop, VS Code, scripts | `mindyard token new laptop` prints a token once; only its SHA-256 is stored |
+| `google` | Claude.ai, ChatGPT, Vibe and other OAuth clients | needs `MINDYARD_BASE_URL`, `MINDYARD_GOOGLE_CLIENT_ID`, `MINDYARD_GOOGLE_CLIENT_SECRET`, `MINDYARD_ALLOWED_EMAILS`; an account off the list is refused at sign-in |
 
 Claude Code against a remote server, with a bearer token:
 
@@ -102,7 +150,7 @@ claude mcp add --transport http mindyard https://wiki.example.org/mcp \
   --header "Authorization: Bearer $MINDYARD_TOKEN"
 ```
 
-Claude.ai custom connectors accept static headers for some accounts only; OAuth
+Custom connectors in chat apps accept static headers for some accounts only; OAuth
 (`google`) is the route that works everywhere.
 
 ## Configuration
@@ -116,7 +164,7 @@ Claude.ai custom connectors accept static headers for some accounts only; OAuth
 | `MINDYARD_BASE_URL` | | public URL, for OAuth |
 | `MINDYARD_ALLOWED_EMAILS` | | comma-separated, verified emails only |
 | `MINDYARD_SIGNUP_URL` | | https page a refused Google account is pointed to |
-| `MINDYARD_ALLOWED_REDIRECT_URIS` | Claude, ChatGPT, Le Chat, VS Code, loopback | comma-separated patterns (`*` for a port, subdomain or path) a client may receive its sign-in code at, replacing the defaults (`mindyard.auth.backends.DEFAULT_REDIRECT_URIS`, to copy when adding one, e.g. Copilot Studio's `https://global.consent.azure-apim.net/redirect/*`); `*` alone accepts any, which lets a rogue client capture codes |
+| `MINDYARD_ALLOWED_REDIRECT_URIS` | Claude, ChatGPT, Vibe, VS Code, loopback | comma-separated patterns (`*` for a port, subdomain or path) a client may receive its sign-in code at, replacing the defaults (`mindyard.auth.backends.DEFAULT_REDIRECT_URIS`, to copy when adding one, e.g. Copilot Studio's `https://global.consent.azure-apim.net/redirect/*`); `*` alone accepts any, which lets a rogue client capture codes |
 | `MINDYARD_TELEMETRY` | `1` | one log line per tool call; argument values are never logged |
 
 `state/` holds the OAuth proxy's client registrations and tokens. It is not a
@@ -158,6 +206,16 @@ docker compose up -d
 
 Put a TLS reverse proxy in front; the server itself enforces authentication.
 
+## Self-hosted or hosted
+
+| | Self-hosted (this repository) | Hosted ([mindyard.dev](https://mindyard.dev/?ref=github)) |
+|---|---|---|
+| Price | free, AGPL-3.0 | €3.99 a month for three vaults, 14-day trial without card |
+| You run | a server, its TLS, its OAuth client, its backups | nothing |
+| Sign-in | your Google OAuth client, or bearer tokens | Google |
+| Data | wherever you put it | in France |
+| Same server code | yes | yes: the hosted offer runs this server |
+
 ## Development
 
 ```bash
@@ -165,13 +223,10 @@ uv sync
 uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 ```
 
-The editorial method is a skill, `src/mindyard/skill/SKILL.md`. Clients that
-support the MCP Skills extension receive it from the server; for the others,
-install that folder as a skill.
-
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Contributors
-sign a license agreement ([CLA.md](CLA.md)). Security issues: [SECURITY.md](SECURITY.md).
+Contributions are welcome: see [CONTRIBUTING.md](https://github.com/floriantriclin/mindyard/blob/main/CONTRIBUTING.md).
+Contributors sign a license agreement ([CLA.md](https://github.com/floriantriclin/mindyard/blob/main/CLA.md)).
+Security issues: [SECURITY.md](https://github.com/floriantriclin/mindyard/blob/main/SECURITY.md).
 
 ## License
 
-AGPL-3.0-or-later. See `LICENSE`.
+AGPL-3.0-or-later. See [`LICENSE`](https://github.com/floriantriclin/mindyard/blob/main/LICENSE).
