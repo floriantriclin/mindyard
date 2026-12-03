@@ -115,7 +115,8 @@ def test_the_description_stays_within_the_format_limit(tmp_path: Path) -> None:
     description = describe(load_tenant("default", tmp_path / "vaults"))
     assert description is not None
     assert len(description) <= MAX_DESCRIPTION
-    assert description.startswith("Read, query and maintain")
+    assert description.startswith("The method for the user's personal Markdown wikis")
+    assert "Load it before the first call" in description
     assert "Vault 00 (" in description
     assert description.endswith(" more, see list_wikis.")
 

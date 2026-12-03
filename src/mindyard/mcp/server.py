@@ -51,6 +51,9 @@ _ICONS = {
 SERVER_INSTRUCTIONS = """\
 mindyard: personal Markdown knowledge bases (wikis), each a git repository.
 
+If your client offers this server's 'mindyard' skill, load it before the first
+tool call, even for a simple lookup: it carries the full method.
+
 Routing: call list_wikis first; pick ONE wiki and pass it on every call. Read
 its schema file (schema.md by default) before writing: it holds the wiki's
 domain and conventions. Before any write_batch, present the plan to the user

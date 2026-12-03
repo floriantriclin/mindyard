@@ -30,7 +30,7 @@ MAX_LABEL = 60
 MAX_SUMMARY = 160
 
 TRIGGER = (
-    " Reach for them whenever a request touches one of their subjects, before "
+    " Reach for the wikis whenever a request touches one of their subjects, before "
     "answering from general knowledge. The user's wikis: "
 )
 

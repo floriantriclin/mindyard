@@ -1,6 +1,6 @@
 ---
 name: mindyard
-description: Read, query and maintain your personal Markdown wikis through a mindyard MCP server. Use when ingesting a source into a wiki, answering a question from it, saving a fact or decision, or reviewing its lint report.
+description: The method for the user's personal Markdown wikis on a mindyard MCP server. Load it before the first call to that server's tools, even for a simple lookup. Covers answering a question from a wiki, ingesting a source, saving a fact or decision, and reviewing the lint report.
 ---
 
 # mindyard
