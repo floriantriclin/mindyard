@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from mindyard.auth.backends import DEFAULT_REDIRECT_URIS
 from mindyard.settings import Settings, SettingsError
 
 BASE = {"MINDYARD_DATA_ROOT": "/data"}
@@ -42,6 +43,9 @@ def test_defaults_are_local_and_unauthenticated() -> None:
         ({**GOOGLE, "MINDYARD_BASE_URL": " "}, "MINDYARD_BASE_URL"),
         (GOOGLE, "MINDYARD_ALLOWED_EMAILS"),
         ({**BASE, "MINDYARD_SIGNUP_URL": "http://app.example.org"}, "https URL"),
+        ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "http://evil.example/cb"}, "in clear"),
+        ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "localhost:8080"}, "in clear"),
+        ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": " , "}, "no client could sign in"),
     ],
 )
 def test_unsafe_or_broken_combinations_are_refused(env: dict[str, str], fragment: str) -> None:
@@ -70,3 +74,14 @@ def test_bearer_may_listen_publicly() -> None:
         Settings.from_env({**BASE, "MINDYARD_AUTH": "bearer", "MINDYARD_HOST": "0.0.0.0"}).auth
         == "bearer"
     )
+
+
+def test_redirect_uris_default_to_the_known_clients() -> None:
+    assert Settings.from_env(BASE).redirect_uris == DEFAULT_REDIRECT_URIS
+    assert "https://claude.ai/api/mcp/auth_callback" in DEFAULT_REDIRECT_URIS
+
+
+def test_redirect_uris_can_be_replaced_or_opened() -> None:
+    env = {**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "https://a.example/cb, cursor://x/cb"}
+    assert Settings.from_env(env).redirect_uris == ("https://a.example/cb", "cursor://x/cb")
+    assert Settings.from_env({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "*"}).redirect_uris is None

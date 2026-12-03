@@ -9,7 +9,7 @@ the access policy's job, and which wikis it sees is the tenant resolver's.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Protocol
 
 from fastmcp.server.auth import AccessToken, AuthProvider
@@ -23,6 +23,21 @@ from .tokens import BEARER_ISSUER, HashedTokenVerifier, TokenStore
 
 GOOGLE_ISSUER = "https://accounts.google.com"
 GOOGLE_SCOPES = ("openid", "email", "profile")
+
+# Where the OAuth proxy may send an authorization code. Without a list, FastMCP
+# accepts any redirect URI a client registers (dynamic registration is open), so
+# a client posing as an assistant could have a user's code delivered to itself.
+# Patterns use FastMCP's syntax: "*" stands for a port, a subdomain or a path.
+DEFAULT_REDIRECT_URIS = (
+    "https://claude.ai/api/mcp/auth_callback",
+    "https://claude.com/api/mcp/auth_callback",
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    "https://chatgpt.com/connector/oauth/*",
+    "https://vscode.dev/redirect",
+    # Loopback: Claude Code and desktop clients receive the code on the user's machine.
+    "http://localhost:*",
+    "http://127.0.0.1:*",
+)
 
 
 class AuthBackend(Protocol):
@@ -126,7 +141,8 @@ class GoogleAuth:
     The proxy persists client registrations and tokens under FastMCP's home
     directory: losing it forces every client to sign in again. Given the access
     policy, it also refuses a denied account at the callback, before the client
-    holds a token.
+    holds a token. It delivers codes only to the redirect URIs ``redirect_uris``
+    allows (the known assistants and loopback by default).
     """
 
     name = "google"
@@ -139,6 +155,7 @@ class GoogleAuth:
         redirect_path: str = "/auth/callback",
         policy: AccessPolicy | None = None,
         denied_uri: str | None = None,
+        redirect_uris: Sequence[str] | None = DEFAULT_REDIRECT_URIS,
     ) -> None:
         self._client_id = client_id
         self._client_secret = client_secret
@@ -146,6 +163,8 @@ class GoogleAuth:
         self._redirect_path = redirect_path
         self._policy = policy
         self._denied_uri = denied_uri
+        # None accepts any redirect URI: an explicit opt-out, never the default.
+        self._redirect_uris = list(redirect_uris) if redirect_uris is not None else None
 
     def provider(self) -> AuthProvider | None:
         options: dict[str, Any] = {
@@ -154,6 +173,7 @@ class GoogleAuth:
             "base_url": self._base_url,
             "redirect_path": self._redirect_path,
             "required_scopes": list(GOOGLE_SCOPES),
+            "allowed_client_redirect_uris": self._redirect_uris,
         }
         policy = self._policy
         if policy is None:

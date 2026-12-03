@@ -77,6 +77,7 @@ def build_backend(settings: Settings, resolver: TenantResolver) -> AuthBackend:
             settings.base_url,
             policy=AdmitTenantMembers(build_policy(settings), resolver),
             denied_uri=settings.signup_url,
+            redirect_uris=settings.redirect_uris,
         )
     return NoAuth()
 

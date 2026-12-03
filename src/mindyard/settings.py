@@ -24,6 +24,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
+
+from mindyard.auth.backends import DEFAULT_REDIRECT_URIS
 
 Tenancy = Literal["single", "mapped", "registry"]
 AuthName = Literal["none", "bearer", "google"]
@@ -42,6 +45,16 @@ def _is_loopback(host: str) -> bool:
         return ipaddress.ip_address(host).is_loopback
     except ValueError:
         return False
+
+
+def _safe_redirect_pattern(pattern: str) -> bool:
+    """https, http on loopback only, or a native app scheme (``cursor://...``)."""
+    parts = urlsplit(pattern)
+    if not parts.scheme or not parts.netloc:
+        return False
+    if parts.scheme.lower() == "http":
+        return parts.hostname is not None and _is_loopback(parts.hostname)
+    return True
 
 
 def _choice[T: str](env: Mapping[str, str], name: str, default: str, allowed: tuple[T, ...]) -> T:
@@ -66,6 +79,8 @@ class Settings:
     google_client_secret: str | None = None
     telemetry: bool = True
     signup_url: str | None = None
+    # None accepts any redirect URI (MINDYARD_ALLOWED_REDIRECT_URIS=*).
+    redirect_uris: tuple[str, ...] | None = DEFAULT_REDIRECT_URIS
 
     @property
     def vaults_dir(self) -> Path:
@@ -100,6 +115,12 @@ class Settings:
             for e in (get("MINDYARD_ALLOWED_EMAILS") or "").split(",")
             if e.strip()
         )
+        redirects_raw = get("MINDYARD_ALLOWED_REDIRECT_URIS")
+        redirect_uris: tuple[str, ...] | None = DEFAULT_REDIRECT_URIS
+        if redirects_raw == "*":
+            redirect_uris = None
+        elif redirects_raw is not None:
+            redirect_uris = tuple(u.strip() for u in redirects_raw.split(",") if u.strip())
         settings = cls(
             data_root=Path(data_root).expanduser(),
             tenancy=_choice(env, "MINDYARD_TENANCY", "single", ("single", "mapped", "registry")),
@@ -113,6 +134,7 @@ class Settings:
             google_client_secret=get("MINDYARD_GOOGLE_CLIENT_SECRET"),
             telemetry=(get("MINDYARD_TELEMETRY") or "1") != "0",
             signup_url=get("MINDYARD_SIGNUP_URL"),
+            redirect_uris=redirect_uris,
         )
         settings.check()
         return settings
@@ -121,6 +143,17 @@ class Settings:
         """Refuse every combination that would expose the vaults."""
         if self.signup_url is not None and not self.signup_url.startswith("https://"):
             raise SettingsError(f"MINDYARD_SIGNUP_URL={self.signup_url!r} must be an https URL")
+        if self.redirect_uris is not None and not self.redirect_uris:
+            raise SettingsError(
+                "MINDYARD_ALLOWED_REDIRECT_URIS is empty: no client could sign in. "
+                "Leave it unset for the defaults."
+            )
+        for pattern in self.redirect_uris or ():
+            if not _safe_redirect_pattern(pattern):
+                raise SettingsError(
+                    f"MINDYARD_ALLOWED_REDIRECT_URIS: {pattern!r} would send authorization codes "
+                    "in clear over the network; use https, or http only on loopback"
+                )
         if self.auth == "none" and not _is_loopback(self.host):
             raise SettingsError(
                 f"MINDYARD_AUTH=none with MINDYARD_HOST={self.host}: an unauthenticated server may "

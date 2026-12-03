@@ -39,7 +39,8 @@ Under `src/mindyard/`:
 ## Invariants (tested, keep them tested)
 
 - Path confinement: every path resolves inside its wiki root; a symlinked vault that
-  leaves its tenant root is refused at load.
+  leaves its tenant root is refused at load; git metadata (`.git/`, `.gitignore`,
+  `.gitattributes`, `.gitmodules`, any case, any depth) is never read or written.
 - Optimistic concurrency: modifying, deleting or renaming an existing file requires the
   version from `read_page`; `StaleVersionError` never quotes the current version.
 - `write_batch` is the only write path: validated whole, then applied in one commit,
@@ -52,7 +53,9 @@ Under `src/mindyard/`:
   is never a tool argument.
 - The served skill is loaded inside the tenant gate: a refused caller gets nothing.
 - Startup refuses configurations that would expose vaults (no auth beyond loopback,
-  partial OAuth, Google without an allowlist in single-tenant mode).
+  partial OAuth, Google without an allowlist in single-tenant mode, a redirect URI
+  pattern in clear http off loopback). The OAuth proxy delivers codes only to the
+  allowed redirect URIs (known assistants and loopback by default).
 
 ## Conventions
 

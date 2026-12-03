@@ -116,6 +116,7 @@ Claude.ai custom connectors accept static headers for some accounts only; OAuth
 | `MINDYARD_BASE_URL` | | public URL, for OAuth |
 | `MINDYARD_ALLOWED_EMAILS` | | comma-separated, verified emails only |
 | `MINDYARD_SIGNUP_URL` | | https page a refused Google account is pointed to |
+| `MINDYARD_ALLOWED_REDIRECT_URIS` | Claude, ChatGPT, VS Code, loopback | comma-separated patterns (`*` for a port, subdomain or path) a client may receive its sign-in code at; `*` alone accepts any, which lets a rogue client capture codes |
 | `MINDYARD_TELEMETRY` | `1` | one log line per tool call; argument values are never logged |
 
 `state/` holds the OAuth proxy's client registrations and tokens. It is not a
