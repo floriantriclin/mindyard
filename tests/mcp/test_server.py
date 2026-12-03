@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,11 +16,13 @@ import pytest
 from fastmcp import Client, FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AccessToken, AuthProvider
+from mcp.shared.exceptions import MCPError
 
 from mindyard.auth import AllowAll, AllowAuthenticated, EmailAllowlist, NoAuth
 from mindyard.identity import Identity
 from mindyard.init import init_vault
 from mindyard.mcp import build_server
+from mindyard.mcp.middleware import ACCESS_DENIED
 from mindyard.tenancy import (
     REGISTRY_FILE,
     Registry,
@@ -29,9 +34,20 @@ from mindyard.tenancy import (
 from tests.conftest import git_init, make_wiki
 
 ISSUER = "https://issuer.example"
-# A refusal during the handshake reaches the client as a failed initialize, so
-# its wording is the SDK's; the gate's own message is logged server side.
-DENIED = "Access denied|Invalid request parameters"
+
+
+@contextmanager
+def refused_by_the_gate(caplog: pytest.LogCaptureFixture) -> Iterator[None]:
+    """The client gets nothing, and the server log shows the gate refused.
+
+    The gate refuses the client's very first request. What the client then
+    reports is the SDK's wording, not ours (a 2026-07-28 client falls back to an
+    initialize the server no longer accepts), so the proof is server side.
+    """
+    with caplog.at_level(logging.ERROR), pytest.raises(MCPError):
+        yield
+    refusals = [r for r in caplog.records if r.exc_info and ACCESS_DENIED in str(r.exc_info[1])]
+    assert refusals, "the gate did not refuse the request"
 
 
 @dataclass
@@ -186,11 +202,13 @@ async def test_each_caller_reads_its_own_tenant(
 
 @pytest.mark.parametrize("caller", [None, Identity(ISSUER, "mallory")])
 async def test_unknown_caller_cannot_even_list_tools(
-    mapped: tuple[FastMCP[Any], FakeBackend], caller: Identity | None
+    mapped: tuple[FastMCP[Any], FakeBackend],
+    caller: Identity | None,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     server, backend = mapped
     backend.caller = caller
-    with pytest.raises(Exception, match=DENIED):
+    with refused_by_the_gate(caplog):
         async with Client(server) as client:
             await client.list_tools()
 
@@ -285,7 +303,9 @@ async def test_a_tenant_storage_cap_is_enforced(tmp_path: Path) -> None:
             await client.call_tool("write_batch", batch(1600))
 
 
-async def test_policy_refusal_happens_before_tenant_lookup(tmp_path: Path) -> None:
+async def test_policy_refusal_happens_before_tenant_lookup(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     _vault(tmp_path / "vaults", "notes", "Notes")
     backend = FakeBackend(Identity(ISSUER, "s", "intruder@example.org", True))
     server = build_server(
@@ -294,7 +314,7 @@ async def test_policy_refusal_happens_before_tenant_lookup(tmp_path: Path) -> No
         SingleTenantResolver(load_tenant("default", tmp_path / "vaults")),
         telemetry=False,
     )
-    with pytest.raises(Exception, match=DENIED):
+    with refused_by_the_gate(caplog):
         async with Client(server) as client:
             await client.call_tool("list_wikis", {})
 

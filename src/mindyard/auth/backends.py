@@ -17,7 +17,6 @@ from fastmcp.server.auth.providers.google import GoogleProvider
 
 from mindyard.identity import Identity
 
-from .consent import StableConsentMixin
 from .gate import CallbackGateMixin
 from .policy import AccessPolicy
 from .tokens import BEARER_ISSUER, HashedTokenVerifier, TokenStore
@@ -117,12 +116,8 @@ def google_identity(claims: Mapping[str, Any] | None) -> Identity | None:
     )
 
 
-class StableConsentGoogleProvider(StableConsentMixin, GoogleProvider):
-    """Google OAuth proxy whose consent page tolerates a second load."""
-
-
-class GatedGoogleProvider(CallbackGateMixin, StableConsentGoogleProvider):
-    """The same proxy, refusing an identity the policy denies at the callback."""
+class GatedGoogleProvider(CallbackGateMixin, GoogleProvider):
+    """Google OAuth proxy refusing an identity the policy denies at the callback."""
 
 
 class GoogleAuth:
@@ -162,7 +157,7 @@ class GoogleAuth:
         }
         policy = self._policy
         if policy is None:
-            return StableConsentGoogleProvider(**options)
+            return GoogleProvider(**options)
         return GatedGoogleProvider(
             admit=lambda token: policy.allows(self.identity(token)),
             denied_uri=self._denied_uri,

@@ -13,10 +13,10 @@ The per-request gate stays the authority; this is the early, friendly refusal.
 Given a ``denied_uri`` (a sign-up page, for a hosted service), the refusal points
 there, as ``error_uri`` and in the description.
 
-Like the consent mixin, it post-processes FastMCP's response instead of copying
-its handler. It depends on the code store, the ``idp_tokens`` of a stored code
-and the upstream token verifier; ``tests/auth/test_gate.py`` drives the whole
-callback and fails if any of them changes.
+It post-processes FastMCP's response instead of copying its handler. It depends
+on the code store, the ``idp_tokens`` of a stored code and the upstream token
+verifier; ``tests/auth/test_gate.py`` drives the whole callback and fails if any
+of them changes.
 """
 
 from __future__ import annotations

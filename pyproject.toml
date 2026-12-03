@@ -8,8 +8,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "Florian Triclin" }]
 requires-python = ">=3.12"
 dependencies = [
-    # <3.5: mindyard.auth.consent relies on OAuthProxy internals; its test guards upgrades.
-    "fastmcp>=3.4.11,<3.5",
+    # <4.3: mindyard.auth.gate relies on OAuthProxy internals; tests/auth guards upgrades.
+    "fastmcp>=4.2.6,<4.3",
     "uvicorn[standard]>=0.30",
     "pydantic>=2.7",
     "pyyaml>=6.0",
@@ -30,6 +30,7 @@ dev = [
     "ruff>=0.15",
     "mypy>=1.10",
     "types-pyyaml>=6.0",
+    "httpx>=0.28.1",
 ]
 
 [build-system]

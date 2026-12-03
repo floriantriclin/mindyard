@@ -15,7 +15,7 @@ from fastmcp.server.auth import AccessToken
 from fastmcp.server.auth.providers.google import GoogleProvider
 from starlette.testclient import TestClient
 
-from mindyard.auth.backends import GoogleAuth, StableConsentGoogleProvider
+from mindyard.auth.backends import GoogleAuth
 from mindyard.auth.gate import DENIED_DESCRIPTION
 from mindyard.auth.policy import EmailAllowlist
 
@@ -54,7 +54,7 @@ def _provider(
         provider = auth.provider()
         assert isinstance(provider, GoogleProvider)
     else:
-        provider = StableConsentGoogleProvider(
+        provider = GoogleProvider(
             client_id="id.apps.googleusercontent.com",
             client_secret="secret",
             base_url=BASE,
@@ -143,6 +143,7 @@ async def test_a_denied_account_gets_access_denied_and_no_code() -> None:
         "error": "access_denied",
         "error_description": DENIED_DESCRIPTION,
         "state": "s",
+        "iss": f"{BASE}/",  # RFC 9207: the authorization server names itself
     }
 
 

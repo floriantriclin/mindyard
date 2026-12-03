@@ -1,11 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The consent page survives a second load (a scanner fetching the same URL)."""
+"""The consent page survives a second load (a scanner fetching the same URL).
+
+Some mobile browsers hand visited URLs to a scanning service, which fetches the
+page within a second. FastMCP 3 issued one CSRF token per transaction and a
+second load replaced it, so the user's "Approve" failed; mindyard carried a
+workaround until FastMCP 4 gave each load its own token. These tests now guard
+that upstream fix, on the provider mindyard actually builds.
+"""
 
 from __future__ import annotations
 
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import fastmcp
@@ -14,7 +22,7 @@ from fastmcp import FastMCP
 from fastmcp.server.auth.providers.google import GoogleProvider
 from starlette.testclient import TestClient
 
-from mindyard.auth.backends import StableConsentGoogleProvider
+from mindyard.auth.backends import GatedGoogleProvider
 
 BASE = "https://testserver"
 REDIRECT = "http://localhost:9999/callback"
@@ -26,8 +34,11 @@ def _isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(fastmcp.settings, "home", tmp_path / "state")
 
 
-def _clients(provider_cls: type[GoogleProvider]) -> Iterator[tuple[TestClient, TestClient]]:
+def _clients(
+    provider_cls: type[GoogleProvider], **extra: Any
+) -> Iterator[tuple[TestClient, TestClient]]:
     provider = provider_cls(
+        **extra,
         client_id="id.apps.googleusercontent.com",
         client_secret="secret",
         base_url=BASE,
@@ -88,22 +99,19 @@ def _race(browser: TestClient, scanner: TestClient) -> int:
     return approve.status_code
 
 
-def test_approval_survives_a_second_load() -> None:
-    for browser, scanner in _clients(StableConsentGoogleProvider):
+@pytest.mark.parametrize(
+    ("provider_cls", "extra"),
+    [(GoogleProvider, {}), (GatedGoogleProvider, {"admit": lambda token: True})],
+)
+def test_approval_survives_a_second_load(
+    provider_cls: type[GoogleProvider], extra: dict[str, Any]
+) -> None:
+    for browser, scanner in _clients(provider_cls, **extra):
         assert _race(browser, scanner) == 302
 
 
-def test_upstream_provider_still_has_the_race() -> None:
-    """Guards the test itself: without the mixin, the same sequence fails.
-
-    If this starts passing, FastMCP fixed the race upstream and the mixin can go.
-    """
-    for browser, scanner in _clients(GoogleProvider):
-        assert _race(browser, scanner) == 400
-
-
 def test_a_forged_post_without_the_cookie_is_still_refused() -> None:
-    for browser, scanner in _clients(StableConsentGoogleProvider):
+    for browser, scanner in _clients(GoogleProvider):
         url = _consent_url(browser)
         token = _CSRF.search(browser.get(url).text)
         assert token is not None
