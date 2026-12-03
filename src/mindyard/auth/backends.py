@@ -28,12 +28,16 @@ GOOGLE_SCOPES = ("openid", "email", "profile")
 # accepts any redirect URI a client registers (dynamic registration is open), so
 # a client posing as an assistant could have a user's code delivered to itself.
 # Patterns use FastMCP's syntax: "*" stands for a port, a subdomain or a path.
+# Only callbacks owned by one assistant belong here. A callback shared by every
+# connector of a platform (Copilot Studio's global.consent.azure-apim.net) lets
+# anyone on it register a client: add it through MINDYARD_ALLOWED_REDIRECT_URIS.
 DEFAULT_REDIRECT_URIS = (
     "https://claude.ai/api/mcp/auth_callback",
     "https://claude.com/api/mcp/auth_callback",
     "https://chatgpt.com/connector_platform_oauth_redirect",
     "https://chatgpt.com/connector/oauth/*",
     "https://vscode.dev/redirect",
+    "https://insiders.vscode.dev/redirect",
     # Mistral Le Chat: a host dedicated to OAuth callbacks, and the connector debugger.
     "https://callback.mistral.ai/*",
     "https://console.mistral.ai/build/connectors/debugger/oauth-callback",
