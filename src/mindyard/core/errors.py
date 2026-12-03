@@ -35,6 +35,21 @@ class PathEscapeError(MindyardError):
         super().__init__(f"Path '{user_path}' is outside the wiki root.")
 
 
+class GitMetadataError(MindyardError):
+    """Raised when a path reaches git metadata (``.git/``, ``.gitignore``...).
+
+    Each vault is a git repository: its ``.git/config`` may hold a remote URL
+    with credentials, and a ``.gitignore`` or ``.gitattributes`` would change
+    what gets committed. None of it is readable or writable through the tools.
+    """
+
+    def __init__(self, user_path: str) -> None:
+        self.user_path = user_path
+        super().__init__(
+            f"Path '{user_path}' reaches git metadata, which mindyard never reads or writes."
+        )
+
+
 class RawImmutableError(MindyardError):
     """Raised when ``write_batch`` would mutate a ``raw/`` file.
 

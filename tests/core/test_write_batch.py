@@ -21,6 +21,7 @@ from mindyard.core.errors import (
     CreateExistsError,
     EmptyBatchError,
     GitError,
+    GitMetadataError,
     OverwriteMissingError,
     PageNotFoundError,
     PathEscapeError,
@@ -720,7 +721,7 @@ def test_rollback_on_commit_failure(
 
 @pytest.mark.parametrize(
     "bad_path",
-    [".git/config", "overview.md", "LINT_REPORT.md", "Clippings/x.md", "junk.md"],
+    ["overview.md", "LINT_REPORT.md", "Clippings/x.md", "junk.md"],
 )
 def test_write_outside_zones_rejected(
     wikis: WikiSet, git_wiki_roots: dict[str, Path], bad_path: str
@@ -981,3 +982,31 @@ def test_replace_with_an_empty_old_is_refused(
             "m",
         )
     assert (alpha / "wiki" / "p.md").read_text(encoding="utf-8") == "hello\n"
+
+
+# --- git metadata -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        Operation(op="create", path="wiki/.git/x.md", content="x\n"),
+        Operation(op="create", path="wiki/.gitignore", content="*\n"),
+        Operation(op="overwrite", path=".git/config", content="x\n", expected_version="v"),
+        Operation(op="replace", path=".git/HEAD", old="a", new="b", expected_version="v"),
+        Operation(op="delete", path=".git/HEAD", expected_version="v"),
+        Operation(op="rename", path="wiki/a.md", new_path="wiki/.git/a.md"),
+        Operation(op="rename", path=".git/HEAD", new_path="wiki/head.md"),
+    ],
+)
+def test_no_operation_reaches_git_metadata(
+    wikis: WikiSet, git_wiki_roots: dict[str, Path], op: Operation
+) -> None:
+    alpha = git_wiki_roots["alpha"]
+    (alpha / "wiki" / "a.md").write_text("a\n", encoding="utf-8")
+    before = _commit_count(alpha)
+    with pytest.raises(GitMetadataError):
+        operations.write_batch(wikis["alpha"], [op], "m")
+    assert _commit_count(alpha) == before
+    assert not (alpha / "wiki" / ".git").exists()
+    assert not (alpha / "wiki" / ".gitignore").exists()

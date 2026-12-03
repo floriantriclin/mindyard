@@ -10,6 +10,7 @@ import pytest
 from mindyard.core import operations
 from mindyard.core.config import WikiSet
 from mindyard.core.errors import (
+    GitMetadataError,
     InvalidScopeError,
     PageNotFoundError,
     PathEscapeError,
@@ -162,3 +163,10 @@ def test_list_pages_scoped_to_wiki_only(wikis: WikiSet, wiki_roots: dict[str, Pa
     _write(wiki_roots["beta"], "wiki/beta-page.md")
     assert operations.list_pages(wikis["alpha"])["pages"] == ["wiki/alpha-page.md"]
     assert operations.list_pages(wikis["beta"])["pages"] == ["wiki/beta-page.md"]
+
+
+def test_read_page_refuses_git_metadata(wikis: WikiSet, wiki_roots: dict[str, Path]) -> None:
+    # A vault's .git/config may carry a remote URL with credentials.
+    _write(wiki_roots["alpha"], ".git/config", "[remote]\n\turl = https://token@example.org\n")
+    with pytest.raises(GitMetadataError):
+        operations.read_page(wikis["alpha"], ".git/config")
