@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mindyard : un serveur MCP pour votre wiki LLM, versionné dans git</title>
-<meta name="description" content="mindyard sert votre wiki LLM personnel par MCP : un coffre Markdown dans git que Claude lit, cherche et modifie. Commits atomiques, aucune mise à jour perdue. Libre, ou hébergé en France.">
+<title>mindyard : votre second cerveau pour agents IA, sur tous vos appareils</title>
+<meta name="description" content="Votre second cerveau, tenu par votre agent IA : un wiki Markdown qui grandit à chaque conversation, sur votre téléphone ou votre ordinateur. Un serveur MCP de wiki LLM, libre ou hébergé en France.">
 <link rel="canonical" href="https://mindyard.dev/fr/">
 <link rel="alternate" hreflang="en" href="https://mindyard.dev/">
 <link rel="alternate" hreflang="fr" href="https://mindyard.dev/fr/">
@@ -20,15 +20,15 @@
 <meta property="og:site_name" content="mindyard">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:url" content="https://mindyard.dev/fr/">
-<meta property="og:title" content="mindyard : votre wiki LLM personnel, servi par MCP">
-<meta property="og:description" content="Un coffre Markdown versionné dans git, que Claude lit, cherche et modifie. Chaque écriture est un commit ; rien ne se perd.">
+<meta property="og:title" content="mindyard : votre second cerveau, partout où vous parlez à votre IA">
+<meta property="og:description" content="Votre agent IA range vos notes, sources et idées dans un wiki qui grandit à chaque conversation. Sur votre téléphone comme sur votre ordinateur, de jour comme de nuit.">
 <meta property="og:image" content="https://mindyard.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo de mindyard et sa devise : your personal LLM wiki, served over MCP">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="mindyard : votre wiki LLM personnel, servi par MCP">
-<meta name="twitter:description" content="Un coffre Markdown versionné dans git, que Claude lit, cherche et modifie. Chaque écriture est un commit ; rien ne se perd.">
+<meta name="twitter:title" content="mindyard : votre second cerveau, partout où vous parlez à votre IA">
+<meta name="twitter:description" content="Votre agent IA range vos notes, sources et idées dans un wiki qui grandit à chaque conversation. Sur votre téléphone comme sur votre ordinateur, de jour comme de nuit.">
 <meta name="twitter:image" content="https://mindyard.dev/og.png">
 
 <script type="application/ld+json">
@@ -299,36 +299,31 @@ footer ul{list-style:none;padding:0;margin:0 0 1rem;display:flex;flex-wrap:wrap;
 
 <main id="main">
   <div class="wrap hero" id="top">
-    <span class="eyebrow">Serveur MCP libre · v0.1</span>
-    <h1>Votre wiki LLM personnel, servi par MCP.</h1>
-    <p class="lede">Un coffre Markdown versionné dans git, que Claude lit, cherche et modifie pour vous. Le modèle écrit les pages ; mindyard veille à ce que chaque écriture soit un commit et que rien ne se perde.</p>
-    <div class="term">
-      <button class="copy" type="button" data-copy="uvx mindyard init ./data/vaults/garden --demo&#10;claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio" hidden>Copier</button>
-<pre><code><span class="c"># coffre de démonstration, puis branché sur Claude Code</span>
-uvx mindyard init ./data/vaults/garden --demo
-claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio</code></pre>
-    </div>
+    <span class="eyebrow">Second cerveau pour agents IA · libre</span>
+    <h1>Votre second cerveau, partout où vous parlez à votre IA.</h1>
+    <p class="lede">Notes, sources, idées : votre agent IA les range dans un wiki qui grandit à chaque conversation, et les retrouve quand vous en avez besoin. Sur votre téléphone comme sur votre ordinateur, de jour comme de nuit.</p>
     <div class="ctas">
-      <a class="btn btn-accent" href="#quickstart">L'auto-héberger, gratuitement</a>
-      <a class="btn btn-ghost" href="#plans">Hébergé en France, 3,99 € par mois</a>
+      <a class="btn btn-accent" href="https://app.mindyard.dev/">Essayer 14 jours gratuitement</a>
+      <a class="btn btn-ghost" href="#quickstart">L'auto-héberger, gratuitement</a>
     </div>
   </div>
 
+  <section id="value" aria-labelledby="value-h">
+    <div class="wrap">
+      <h2 id="value-h">Un second cerveau qui vous suit</h2>
+      <div class="grid">
+        <div class="card"><h3>Partout</h3><p>Le même wiki depuis l'application mobile de votre agent IA ou depuis votre ordinateur, sans rien installer.</p></div>
+        <div class="card"><h3>Toujours en ligne</h3><p>Hébergé en France, joignable à toute heure, sauvegardé chaque nuit.</p></div>
+        <div class="card"><h3>A vous</h3><p>Du Markdown lisible partout, chaque modification de l'IA tracée, exportable à tout moment.</p></div>
+      </div>
+    </div>
+  </section>
+
   <section id="plans" aria-labelledby="plans-h">
     <div class="wrap">
-      <h2 id="plans-h">Chez vous, ou hébergé par nous</h2>
-      <p class="sub">Le même serveur et les mêmes garanties dans les deux cas. L'auto-hébergement est un logiciel libre et le reste ; l'offre hébergée s'adresse à qui préfère ne pas faire tourner de serveur.</p>
+      <h2 id="plans-h">Hébergé pour vous, ou chez vous</h2>
+      <p class="sub">Le même serveur et les mêmes garanties dans les deux cas. L'offre hébergée vous donne votre second cerveau sans serveur à faire tourner ; l'auto-hébergement est un logiciel libre et le reste.</p>
       <div class="offers">
-        <div class="offer">
-          <h3>Auto-hébergé</h3>
-          <p class="offer-price">Gratuit <small>AGPL-3.0</small></p>
-          <ul>
-            <li>Sur votre machine ou votre serveur, dans des dépôts git qui vous appartiennent</li>
-            <li>Claude Desktop et Claude Code par stdio ; Claude.ai par votre propre déploiement</li>
-            <li>Toutes les fonctions, autant de coffres que vous voulez</li>
-          </ul>
-          <div class="actions"><a class="btn btn-ghost" href="#quickstart">Démarrage rapide</a></div>
-        </div>
         <div class="offer featured">
           <h3>Hébergé, en France</h3>
           <p class="offer-price">3,99 € <small>par mois, ou 39,90 € par an</small></p>
@@ -339,6 +334,16 @@ claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --
             <li>14 jours d'essai gratuit, sans carte</li>
           </ul>
           <div class="actions"><a class="btn btn-accent" href="https://app.mindyard.dev/">Essayer gratuitement</a><a href="/fr/tarifs.html">Tarifs complets</a></div>
+        </div>
+        <div class="offer">
+          <h3>Auto-hébergé</h3>
+          <p class="offer-price">Gratuit <small>AGPL-3.0</small></p>
+          <ul>
+            <li>Sur votre machine ou votre serveur, dans des dépôts git qui vous appartiennent</li>
+            <li>Claude Desktop et Claude Code par stdio ; Claude.ai par votre propre déploiement</li>
+            <li>Toutes les fonctions, autant de coffres que vous voulez</li>
+          </ul>
+          <div class="actions"><a class="btn btn-ghost" href="#quickstart">Démarrage rapide</a></div>
         </div>
       </div>
     </div>

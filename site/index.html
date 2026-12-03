@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>mindyard: an LLM wiki MCP server for Claude, versioned in git</title>
-<meta name="description" content="mindyard serves your personal LLM wiki over MCP: a Markdown vault in git that Claude reads, searches and edits. Atomic commits, no lost updates. Open source, or hosted in France.">
+<title>mindyard: your second brain for AI agents, on every device</title>
+<meta name="description" content="Your second brain, kept by your AI agent: a Markdown wiki that grows with every conversation, on your phone or your computer. An LLM wiki MCP server, open source or hosted in France.">
 <link rel="canonical" href="https://mindyard.dev/">
 <link rel="alternate" hreflang="en" href="https://mindyard.dev/">
 <link rel="alternate" hreflang="fr" href="https://mindyard.dev/fr/">
@@ -19,15 +19,15 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="mindyard">
 <meta property="og:url" content="https://mindyard.dev/">
-<meta property="og:title" content="mindyard: your personal LLM wiki, served over MCP">
-<meta property="og:description" content="A git-versioned Markdown vault that Claude reads, searches and edits. Every write is a commit; nothing is lost.">
+<meta property="og:title" content="mindyard: your second brain, wherever you talk to your AI">
+<meta property="og:description" content="Your AI agent files your notes, sources and ideas in a wiki that grows with every conversation. On your phone or your computer, day and night.">
 <meta property="og:image" content="https://mindyard.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="mindyard logo with the tagline: your personal LLM wiki, served over MCP">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="mindyard: your personal LLM wiki, served over MCP">
-<meta name="twitter:description" content="A git-versioned Markdown vault that Claude reads, searches and edits. Every write is a commit; nothing is lost.">
+<meta name="twitter:title" content="mindyard: your second brain, wherever you talk to your AI">
+<meta name="twitter:description" content="Your AI agent files your notes, sources and ideas in a wiki that grows with every conversation. On your phone or your computer, day and night.">
 <meta name="twitter:image" content="https://mindyard.dev/og.png">
 
 <script type="application/ld+json">
@@ -296,36 +296,31 @@ footer ul{list-style:none;padding:0;margin:0 0 1rem;display:flex;flex-wrap:wrap;
 
 <main id="main">
   <div class="wrap hero" id="top">
-    <span class="eyebrow">Open source MCP server · v0.1</span>
-    <h1>Your personal LLM wiki, served over MCP.</h1>
-    <p class="lede">A Markdown vault versioned in git, that Claude reads, searches and edits for you. The model writes the pages; mindyard makes sure every write is a commit and nothing gets lost.</p>
-    <div class="term">
-      <button class="copy" type="button" data-copy="uvx mindyard init ./data/vaults/garden --demo&#10;claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio" hidden>Copy</button>
-<pre><code><span class="c"># demo vault, then hand it to Claude Code</span>
-uvx mindyard init ./data/vaults/garden --demo
-claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --stdio</code></pre>
-    </div>
+    <span class="eyebrow">Second brain for AI agents · open source</span>
+    <h1>Your second brain, wherever you talk to your AI.</h1>
+    <p class="lede">Notes, sources, ideas: your AI agent files them in a wiki that grows with every conversation, and finds them again when you need them. On your phone or your computer, day and night.</p>
     <div class="ctas">
-      <a class="btn btn-accent" href="#quickstart">Self-host it, free</a>
-      <a class="btn btn-ghost" href="#plans">Hosted in France, €3.99 a month</a>
+      <a class="btn btn-accent" href="https://app.mindyard.dev/">Start the 14-day free trial</a>
+      <a class="btn btn-ghost" href="#quickstart">Self-host it, free</a>
     </div>
   </div>
 
+  <section id="value" aria-labelledby="value-h">
+    <div class="wrap">
+      <h2 id="value-h">A second brain that follows you</h2>
+      <div class="grid">
+        <div class="card"><h3>Everywhere</h3><p>The same wiki from your AI agent's mobile app or from your computer, with nothing to install.</p></div>
+        <div class="card"><h3>Always on</h3><p>Hosted in France, reachable at any hour, backed up every night.</p></div>
+        <div class="card"><h3>Yours</h3><p>Plain Markdown you can read anywhere, every change the AI makes recorded, exportable at any time.</p></div>
+      </div>
+    </div>
+  </section>
+
   <section id="plans" aria-labelledby="plans-h">
     <div class="wrap">
-      <h2 id="plans-h">Run it yourself, or let us host it</h2>
-      <p class="sub">The same server and the same guarantees either way. Self-hosting is free software and stays so; the hosted offer is for people who would rather not run a server.</p>
+      <h2 id="plans-h">Hosted for you, or run it yourself</h2>
+      <p class="sub">The same server and the same guarantees either way. The hosted offer gives you your second brain with no server to run; self-hosting is free software and stays so.</p>
       <div class="offers">
-        <div class="offer">
-          <h3>Self-hosted</h3>
-          <p class="offer-price">Free <small>AGPL-3.0</small></p>
-          <ul>
-            <li>On your machine or your server, in git repositories you own</li>
-            <li>Claude Desktop and Claude Code over stdio; Claude.ai through your own deployment</li>
-            <li>Every feature, as many vaults as you like</li>
-          </ul>
-          <div class="actions"><a class="btn btn-ghost" href="#quickstart">Quickstart</a></div>
-        </div>
         <div class="offer featured">
           <h3>Hosted, in France</h3>
           <p class="offer-price">€3.99 <small>a month, or €39.90 a year</small></p>
@@ -336,6 +331,16 @@ claude mcp add mindyard -e MINDYARD_DATA_ROOT=$PWD/data -- uvx mindyard serve --
             <li>14-day free trial, no card</li>
           </ul>
           <div class="actions"><a class="btn btn-accent" href="https://app.mindyard.dev/">Start the free trial</a><a href="/pricing.html">Full pricing</a></div>
+        </div>
+        <div class="offer">
+          <h3>Self-hosted</h3>
+          <p class="offer-price">Free <small>AGPL-3.0</small></p>
+          <ul>
+            <li>On your machine or your server, in git repositories you own</li>
+            <li>Claude Desktop and Claude Code over stdio; Claude.ai through your own deployment</li>
+            <li>Every feature, as many vaults as you like</li>
+          </ul>
+          <div class="actions"><a class="btn btn-ghost" href="#quickstart">Quickstart</a></div>
         </div>
       </div>
     </div>
