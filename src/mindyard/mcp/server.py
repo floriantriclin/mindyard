@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The MCP surface: six tools over the caller's wikis.
+"""The MCP surface: six tools over the caller's wikis, and a skill describing them.
 
 A thin layer. Each tool reads the tenant bound to the request, validates the
 ``wiki`` argument against that tenant's wikis only, and delegates to
@@ -34,6 +34,7 @@ from mindyard.schema import ManifestError, Wiki, check_definition, load_manifest
 from mindyard.tenancy import TenantResolver, current_tenant
 
 from .middleware import TenantGateMiddleware, current_identity
+from .skills import WikiSkillProvider
 from .telemetry import ToolCallLogMiddleware
 
 _STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -153,6 +154,7 @@ def build_server(
     if telemetry:
         mcp.add_middleware(ToolCallLogMiddleware())
     mcp.add_middleware(TenantGateMiddleware(backend, policy, resolver))
+    mcp.add_provider(WikiSkillProvider())
 
     for route, (filename, media_type) in _ICONS.items():
 

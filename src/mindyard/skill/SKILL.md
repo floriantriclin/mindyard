@@ -10,6 +10,14 @@ The server enforces the mechanics (confinement, atomic commits, version checks);
 this skill carries the editorial method. Both apply without it, through the
 server instructions, but less well.
 
+## When to reach for the wikis
+
+- The request touches a wiki's subject, or a person, project, place or term that
+  may be recorded there: search the wiki before answering from general knowledge.
+- The user asks what they know, decided, noted or read about something.
+- The conversation produces something worth keeping (a decision, a source, a
+  synthesis): offer to save it. Never save unasked.
+
 ## Every session
 
 1. Call `list_wikis`. Pick the one wiki the request is about; if it is unclear,

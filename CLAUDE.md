@@ -18,7 +18,11 @@ Under `src/mindyard/`:
 - `schema/`: `wiki.yaml`, the enforced contract of a vault, and vault discovery.
 - `tenancy/`: tenants resolved from the caller's identity, request context.
 - `auth/`: auth backends (none, bearer, google), access policies, stable consent page.
-- `mcp/`: the six tools, the per-request gate, telemetry, access log, assembly.
+- `mcp/`: the six tools, the per-request gate, the served skill (SEP-2640),
+  telemetry, access log, assembly.
+- `skill/SKILL.md`: the editorial method, served to clients with the Skills
+  extension (description computed from the caller's wikis), installed by hand
+  elsewhere.
 - `lint/`: generic checks plus the rules a `wiki.yaml` declares.
 - `cli.py`, `init.py`, `templates/` (blank and demo vaults), `static/` (icons).
 
@@ -46,6 +50,8 @@ Under `src/mindyard/`:
   same layout and log, marker dropped), then it locks and reloads.
 - The tenant comes from the caller's identity (issuer and subject, never the email) and
   is never a tool argument.
+- The served skill is computed inside the tenant gate: a refused caller gets
+  nothing, a tenant sees only its own wikis.
 - Startup refuses configurations that would expose vaults (no auth beyond loopback,
   partial OAuth, Google without an allowlist in single-tenant mode).
 
