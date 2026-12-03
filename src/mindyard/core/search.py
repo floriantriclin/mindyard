@@ -5,7 +5,8 @@ Prefers the ``rg`` (ripgrep) binary for speed and falls back to a pure-Python
 scan when it is unavailable. Both paths are case-insensitive, restrict to
 ``*.md`` files, and return results with paths relative to the wiki root (POSIX
 separators). ``regex=False`` (default) matches the query literally; ``regex=True``
-treats it as a regular expression.
+treats it as a regular expression, with ripgrep only: Python's ``re`` backtracks
+without a time limit, so a crafted pattern would stall the server (ReDoS).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from pathlib import Path
 
 from typing_extensions import TypedDict
 
-from .errors import InvalidRegexError
+from .errors import InvalidRegexError, RegexUnavailableError, SearchTimeoutError
 
 
 class SearchHit(TypedDict):
@@ -59,7 +60,8 @@ def _search_ripgrep(
             timeout=60,
         )
     except subprocess.TimeoutExpired:
-        return _search_python(root, subdirs, query, max_results, regex)
+        # Never fall back to Python here: whatever made rg slow would be slower there.
+        raise SearchTimeoutError from None
     # rg exit codes: 0 = matches, 1 = no matches (not an error here), 2 = error
     # (e.g. an invalid regex when regex=True).
     if proc.returncode == 2:
@@ -89,20 +91,21 @@ def _search_ripgrep(
 def _search_python(
     root: Path, subdirs: list[str], query: str, max_results: int, regex: bool
 ) -> list[SearchHit]:
-    """Pure-Python fallback: walk ``*.md`` files and scan lines."""
+    """Pure-Python fallback: walk ``*.md`` files and scan lines, literal match only.
+
+    A regular expression is still compiled, so an invalid one gets its own error,
+    then refused: running it with ``re`` would expose the server to ReDoS.
+    """
     if regex:
         try:
-            pattern = re.compile(query, re.IGNORECASE)
+            re.compile(query)
         except re.error as exc:
             raise InvalidRegexError(query) from exc
+        raise RegexUnavailableError
+    needle = query.lower()
 
-        def matches(text: str) -> bool:
-            return pattern.search(text) is not None
-    else:
-        needle = query.lower()
-
-        def matches(text: str) -> bool:
-            return needle in text.lower()
+    def matches(text: str) -> bool:
+        return needle in text.lower()
 
     hits: list[SearchHit] = []
     for subdir in subdirs:

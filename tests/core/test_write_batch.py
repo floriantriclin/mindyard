@@ -28,6 +28,7 @@ from mindyard.core.errors import (
     RawImmutableError,
     RenameDestExistsError,
     ReplaceAmbiguousError,
+    ReplaceEmptyOldError,
     ReplaceNotFoundError,
     ReplaceTargetMissingError,
     StaleVersionError,
@@ -955,3 +956,28 @@ def test_a_git_call_that_hangs_fails_the_batch_and_rolls_back(
             wikis["alpha"], [Operation(op="create", path="wiki/slow.md", content="x")], "slow"
         )
     assert not (root / "wiki" / "slow.md").exists()
+
+
+def test_replace_with_an_empty_old_is_refused(
+    wikis: WikiSet, git_wiki_roots: dict[str, Path]
+) -> None:
+    """An empty ``old`` matches between every character: refused, not multiplied."""
+    alpha = git_wiki_roots["alpha"]
+    (alpha / "wiki" / "p.md").write_text("hello\n", encoding="utf-8")
+    version = _version(alpha, "wiki/p.md")
+    with pytest.raises(ReplaceEmptyOldError):
+        operations.write_batch(
+            wikis["alpha"],
+            [
+                Operation(
+                    op="replace",
+                    path="wiki/p.md",
+                    old="",
+                    new="x",
+                    replace_all=True,
+                    expected_version=version,
+                )
+            ],
+            "m",
+        )
+    assert (alpha / "wiki" / "p.md").read_text(encoding="utf-8") == "hello\n"

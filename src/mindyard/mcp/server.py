@@ -247,7 +247,11 @@ def build_server(
         scope: Scope = "wiki",
         max_results: Annotated[int, Field(description="Stop after this many matching lines.")] = 30,
         regex: Annotated[
-            bool, Field(description="Treat query as a regular expression (default: literal).")
+            bool,
+            Field(
+                description="Treat query as a regular expression (default: literal). "
+                "Needs ripgrep on the server; refused with an error otherwise."
+            ),
         ] = False,
     ) -> list[SearchHit]:
         """Find the lines of a wiki that contain a text, to locate pages by content.

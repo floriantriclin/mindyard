@@ -37,6 +37,7 @@ from .errors import (
     RawImmutableError,
     RenameDestExistsError,
     ReplaceAmbiguousError,
+    ReplaceEmptyOldError,
     ReplaceNotFoundError,
     ReplaceTargetMissingError,
     StaleVersionError,
@@ -305,7 +306,10 @@ ConfigCheck = Callable[[str, str], None]
 
 
 def _plan_ops(
-    cfg: WikiConfig, edits: list[Operation], config_check: ConfigCheck | None = None
+    cfg: WikiConfig,
+    edits: list[Operation],
+    config_check: ConfigCheck | None = None,
+    limits: WriteLimits | None = None,
 ) -> _Plan:
     """Simulate ``edits`` against the worktree, validating before any write.
 
@@ -314,6 +318,10 @@ def _plan_ops(
     free. Raises on the first problem, so a single bad op means nothing is
     written and nothing is committed. Reads disk but never writes it, so the
     content-version checks always see the original on-disk bytes.
+
+    With ``limits``, sizes are checked before content is built, not only after
+    (``_check_limits``): a ``replace_all`` multiplies its ``new`` text by the number
+    of matches, so a small request could otherwise allocate gigabytes.
     """
     root = cfg.root
     wiki_root = (root / cfg.wiki_dir).resolve()
@@ -343,6 +351,24 @@ def _plan_ops(
     config_open = config_check is not None and BOOTSTRAP_MARKER in config_text.splitlines()
 
     state: dict[Path, str | _Deleted] = {}
+    staged_chars = 0  # characters held in ``state``: the memory this simulation uses
+
+    def reserve(p: Path, user_path: str, size: int) -> None:
+        """Refuse, before building it, content of ``size`` characters for ``p``.
+
+        A character is at least one byte in UTF-8, so a count of characters over
+        a limit in bytes is over it for sure; the exact check in bytes follows in
+        ``_check_limits``.
+        """
+        if limits is None:
+            return
+        if limits.max_file_bytes is not None and size > limits.max_file_bytes:
+            raise FileTooLargeError(user_path, size, limits.max_file_bytes)
+        held = state.get(p)
+        total = staged_chars - (len(held) if isinstance(held, str) else 0) + size
+        if limits.available_bytes is not None and total > max(limits.available_bytes, 0):
+            raise QuotaExceededError(total, limits.available_bytes)
+
     created: set[Path] = set()
 
     def writable(user_path: str, op: str | None = None) -> Path:
@@ -395,10 +421,14 @@ def _plan_ops(
         should not have to be regenerated over a missing backslash. What was
         changed is reported back in the result.
         """
+        nonlocal staged_chars
         if not is_raw(p) and p != config_path:
             content, n = escape_table_pipes(content)
             if n:
                 normalized.append({"path": user_path, "table_pipes": n})
+        reserve(p, user_path, len(content))
+        held = state.get(p)
+        staged_chars += len(content) - (len(held) if isinstance(held, str) else 0)
         state[p] = content
 
     for entry in edits:
@@ -435,6 +465,8 @@ def _plan_ops(
             old = _require(entry, "old", op)
             new = _require(entry, "new", op)
             replace_all = bool(entry.get("replace_all", False))
+            if old == "":
+                raise ReplaceEmptyOldError(user_path)
             p = writable(user_path, op)
             if is_raw(p):
                 raise RawImmutableError(user_path)
@@ -447,6 +479,7 @@ def _plan_ops(
                 raise ReplaceNotFoundError(user_path)
             if count > 1 and not replace_all:
                 raise ReplaceAmbiguousError(user_path, count)
+            reserve(p, user_path, len(cur) + (count if replace_all else 1) * (len(new) - len(old)))
             put(p, user_path, cur.replace(old, new) if replace_all else cur.replace(old, new, 1))
             applied.append({"op": op, "path": user_path})
 
@@ -564,7 +597,7 @@ def write_batch(
         raise EmptyBatchError()
 
     with _write_lock(cfg.root):
-        plan = _plan_ops(cfg, edits, config_check)
+        plan = _plan_ops(cfg, edits, config_check, limits)
         if limits is not None:
             _check_limits(cfg.root, plan, limits)
         start_sha = head_sha(cfg.root)

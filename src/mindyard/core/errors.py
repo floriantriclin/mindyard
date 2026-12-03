@@ -132,6 +132,17 @@ class ReplaceNotFoundError(MindyardError):
         )
 
 
+class ReplaceEmptyOldError(MindyardError):
+    """Raised when a ``replace`` op's ``old`` string is empty."""
+
+    def __init__(self, user_path: str) -> None:
+        self.user_path = user_path
+        super().__init__(
+            f"The 'old' text is empty in the replace on '{user_path}'. Give the exact "
+            "text to change, or use overwrite to rewrite the whole page."
+        )
+
+
 class ReplaceAmbiguousError(MindyardError):
     """Raised when a ``replace`` op's ``old`` matches more than once."""
 
@@ -249,6 +260,30 @@ class InvalidRegexError(MindyardError):
     def __init__(self, pattern: str) -> None:
         self.pattern = pattern
         super().__init__(f"Invalid regular expression: '{pattern}'.")
+
+
+class RegexUnavailableError(MindyardError):
+    """Raised when ``search_wiki(regex=True)`` runs without ripgrep.
+
+    Python's backtracking engine has no time limit: a crafted pattern such as
+    ``(a+)+$`` could stall the whole server. ripgrep's engine runs in linear time.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Regular-expression search is not available on this server (it needs "
+            "ripgrep). Search again with regex=false: a literal, case-insensitive match."
+        )
+
+
+class SearchTimeoutError(MindyardError):
+    """Raised when a search runs past its time limit."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The search took too long and was stopped. Narrow it: a longer or more "
+            "specific query, or a smaller scope."
+        )
 
 
 class GitError(MindyardError):

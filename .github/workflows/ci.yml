@@ -16,6 +16,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.3.0
         with:
           python-version: "3.12"
+      # Regex search runs only through ripgrep (linear-time engine, no ReDoS).
+      - run: sudo apt-get install -y ripgrep
       - run: uv sync --frozen
       - run: uv run ruff check
       - run: uv run ruff format --check

@@ -99,3 +99,36 @@ def test_human_sizes() -> None:
         "3.2 MB",
         "4.0 GB",
     ]
+
+
+def test_replace_all_is_sized_before_the_content_is_built(alpha: operations.WikiConfig) -> None:
+    """``replace_all`` multiplies ``new`` by the matches: 10 kB in, 100 MB staged.
+
+    The projected size is refused before ``str.replace`` allocates it (ReDoS-like
+    amplification: a small request must not cost the server gigabytes).
+    """
+    page = _create("wiki/a.md", 10_000)
+    blow_up = Operation(op="replace", path="wiki/a.md", old="x", new="y" * 10_000, replace_all=True)
+    with pytest.raises(FileTooLargeError, match=r"'wiki/a\.md' would be 100\.0 MB"):
+        operations.write_batch(
+            alpha, [page, blow_up], "m", limits=WriteLimits(max_file_bytes=20 * 1024 * 1024)
+        )
+    assert not (alpha.root / "wiki" / "a.md").exists()
+
+
+def test_staged_content_of_a_batch_is_capped_by_what_is_left(alpha: operations.WikiConfig) -> None:
+    """Each file under the per-file cap, the batch as a whole over the storage left."""
+    ops = [_create("wiki/a.md", 100)]
+    ops += [
+        Operation(op="replace", path="wiki/a.md", old="x", new="xx", replace_all=True)
+        for _ in range(3)
+    ]
+    with pytest.raises(QuotaExceededError, match="writes 800 B, only 500 B left"):
+        operations.write_batch(
+            alpha, ops, "m", limits=WriteLimits(max_file_bytes=1000, available_bytes=500)
+        )
+    result = operations.write_batch(
+        alpha, ops[:3], "m", limits=WriteLimits(max_file_bytes=1000, available_bytes=500)
+    )
+    assert (alpha.root / "wiki" / "a.md").read_text() == "x" * 400
+    assert len(result["applied"]) == 3

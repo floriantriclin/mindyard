@@ -28,6 +28,8 @@ Status: early release (0.1). Website: [mindyard.dev](https://mindyard.dev).
 You need [uv](https://docs.astral.sh/uv/) (it fetches Python 3.12 if needed) and
 **git**: every write is a commit. On Windows, install Git for Windows from
 [git-scm.com](https://git-scm.com/download/win) first; macOS and Linux usually ship it.
+Optional, **ripgrep** (`rg`): searches run faster with it, and a search by regular
+expression needs it; without it, search matches text literally.
 
 ```bash
 uv tool install mindyard        # or prefix each command with `uvx`, or `pip install mindyard`
