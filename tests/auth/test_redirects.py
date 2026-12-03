@@ -56,6 +56,7 @@ def _register(client: TestClient, redirect_uri: str) -> int:
         "https://claude.com/api/mcp/auth_callback",
         "http://localhost:53682/callback",
         "http://127.0.0.1:33418/",
+        "https://callback.mistral.ai/v1/integrations_auth/oauth2_callback",
     ],
 )
 def test_a_known_client_may_register(redirect_uri: str) -> None:
@@ -69,6 +70,7 @@ def test_a_known_client_may_register(redirect_uri: str) -> None:
         "https://evil.example/callback",
         "https://claude.ai.evil.example/api/mcp/auth_callback",
         "https://claude.ai/elsewhere",
+        "https://callback.mistral.ai.evil.example/v1/cb",
     ],
 )
 def test_a_foreign_redirect_uri_is_refused(redirect_uri: str) -> None:

@@ -34,6 +34,9 @@ DEFAULT_REDIRECT_URIS = (
     "https://chatgpt.com/connector_platform_oauth_redirect",
     "https://chatgpt.com/connector/oauth/*",
     "https://vscode.dev/redirect",
+    # Mistral Le Chat: a host dedicated to OAuth callbacks, and the connector debugger.
+    "https://callback.mistral.ai/*",
+    "https://console.mistral.ai/build/connectors/debugger/oauth-callback",
     # Loopback: Claude Code and desktop clients receive the code on the user's machine.
     "http://localhost:*",
     "http://127.0.0.1:*",
