@@ -13,6 +13,11 @@ exception, a short identifier of a vault rather than of a subject. Session ids
 are hashed so a log line cannot be replayed against a live session. The tenant
 is not recorded either: telemetry describes usage, not who.
 
+Skill exchanges get a line too (``skills/list``, ``skills/get``, reads of
+``skill://`` files): method, skill URI and a short digest. The skill is the
+server's own text, so recording which version a client listed and then loaded
+leaks nothing of a vault.
+
 That blindness buys the ability to leave telemetry on permanently in a log that
 holds no vault content. It never alters a call and never fails one: an emit
 error is swallowed. ``MINDYARD_TELEMETRY=0`` disables it.
@@ -75,6 +80,46 @@ def _result_bytes(result: object) -> int:
         return -1
 
 
+def _session(context: MiddlewareContext[Any]) -> str | None:
+    """Hashed session id of the request, when the transport has one."""
+    fastmcp_context = context.fastmcp_context
+    if fastmcp_context is None:
+        return None
+    try:
+        raw_session = fastmcp_context.session_id
+    except Exception:  # pragma: no cover - depends on transport internals
+        return None
+    return _short_hash(raw_session) if isinstance(raw_session, str) and raw_session else None
+
+
+def _skill_uri(message: object) -> str | None:
+    """The URI of a resource read, only when it is a skill file."""
+    uri = getattr(message, "uri", None)
+    text = str(uri) if uri is not None else ""
+    return text if text.startswith("skill://") else None
+
+
+def _field(value: object, name: str) -> Any:
+    return value.get(name) if isinstance(value, Mapping) else getattr(value, name, None)
+
+
+def _skill_digests(result: object) -> list[str]:
+    """Short digests of the SKILL.md entries a skills/* result announces."""
+    entries = _field(result, "skills")
+    if entries is None:
+        single = _field(result, "skill")
+        entries = [single] if single is not None else []
+    digests = []
+    with contextlib.suppress(Exception):
+        for entry in entries:
+            resources = _field(entry, "resources")
+            for resource in resources if isinstance(resources, list) else []:
+                uri, digest = str(_field(resource, "uri")), str(_field(resource, "digest"))
+                if uri.endswith("/SKILL.md"):
+                    digests.append(f"{uri} {digest[:19]}")
+    return digests
+
+
 def format_record(record: Mapping[str, object]) -> str:
     """Render one telemetry record as a single greppable line."""
     return LOG_PREFIX + json.dumps(record, ensure_ascii=False, sort_keys=True)
@@ -100,19 +145,9 @@ class ToolCallLogMiddleware(Middleware):
         tool = getattr(message, "name", None)
         arguments = getattr(message, "arguments", None)
 
-        session: str | None = None
-        fastmcp_context = context.fastmcp_context
-        if fastmcp_context is not None:
-            try:
-                raw_session = fastmcp_context.session_id
-            except Exception:  # pragma: no cover - depends on transport internals
-                raw_session = None
-            if isinstance(raw_session, str) and raw_session:
-                session = _short_hash(raw_session)
-
         record: dict[str, object] = {
             "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
-            "session": session,
+            "session": _session(context),
             "tool": tool if isinstance(tool, str) else None,
             "wiki": _wiki_id(arguments),
             "args": _arg_names(arguments),
@@ -130,6 +165,43 @@ class ToolCallLogMiddleware(Middleware):
 
         record["outcome"] = "ok"
         record["result_bytes"] = _result_bytes(result)
+        record["ms"] = round((time.perf_counter() - started) * 1000, 1)
+        self._safe_emit(record)
+        return result
+
+    async def on_request(
+        self,
+        context: MiddlewareContext[Any],
+        call_next: CallNext[Any, Any],
+    ) -> Any:
+        """One line per skill exchange: discovery, fetch, and reads of skill files.
+
+        A skill is served by the server, not written by the user, so its URI and
+        digest are safe to record; they show what a client listed and then loaded.
+        """
+        method = context.method
+        uri = _skill_uri(context.message) if method == "resources/read" else None
+        if not (isinstance(method, str) and method.startswith("skills/")) and uri is None:
+            return await call_next(context)
+
+        started = time.perf_counter()
+        record: dict[str, object] = {
+            "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
+            "session": _session(context),
+            "method": method,
+        }
+        if uri is not None:
+            record["uri"] = uri
+        try:
+            result = await call_next(context)
+        except Exception as exc:
+            record["outcome"] = "error"
+            record["error"] = type(exc).__name__
+            record["ms"] = round((time.perf_counter() - started) * 1000, 1)
+            self._safe_emit(record)
+            raise
+        record["outcome"] = "ok"
+        record["digests"] = _skill_digests(result)
         record["ms"] = round((time.perf_counter() - started) * 1000, 1)
         self._safe_emit(record)
         return result

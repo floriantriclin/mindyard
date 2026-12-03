@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +12,7 @@ from fastmcp import Client, FastMCP
 from fastmcp.skills import SkillsClientExtension
 from mcp.types import TextResourceContents
 
-from mindyard.auth import AllowAuthenticated, EmailAllowlist
+from mindyard.auth import AllowAll, AllowAuthenticated, EmailAllowlist, NoAuth
 from mindyard.identity import Identity
 from mindyard.mcp import build_server
 from mindyard.mcp.skills import MAX_DESCRIPTION, describe
@@ -126,3 +127,24 @@ def test_a_multiline_description_is_flattened(tmp_path: Path) -> None:
     description = describe(load_tenant("default", tmp_path / "vaults"))
     assert description is not None
     assert "Garden (Sowing and harvests)." in description
+
+
+async def test_telemetry_records_the_skill_exchanges(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _vault(tmp_path / "vaults", "garden", "Garden", "Sowing and harvests")
+    server = build_server(
+        NoAuth(), AllowAll(), SingleTenantResolver(load_tenant("default", tmp_path / "vaults"))
+    )
+    async with _client(server) as client:
+        listed = (await client.list_skills())[0]
+        await client.read_resource(SKILL_URI)
+        await client.call_tool("list_wikis", {})
+    lines = [line for line in capsys.readouterr().err.splitlines() if "mindyard.telemetry" in line]
+    records = [json.loads(line.split("mindyard.telemetry ", 1)[1]) for line in lines]
+    by_method = {r.get("method", r.get("tool")): r for r in records}
+    digest = listed.resources[0].digest[:19] if isinstance(listed.resources, list) else ""
+    assert by_method["skills/list"]["digests"] == [f"{SKILL_URI} {digest}"]
+    assert by_method["resources/read"]["uri"] == SKILL_URI
+    assert "list_wikis" in by_method
+    assert "Sowing" not in "".join(lines)
