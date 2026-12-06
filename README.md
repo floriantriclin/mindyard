@@ -38,6 +38,21 @@ Status: early release (0.3). Hosted offer and website: [mindyard.dev](https://mi
 
 ## Which AI can connect
 
+Any AI that speaks MCP. mindyard is a standard MCP server: nothing in it is
+specific to one assistant, and any AI that accepts a remote MCP connector (often
+called a "custom connector", an "MCP server" or an "MCP tool") with the OAuth
+sign-in MCP defines connects the same way, at the same address. Local clients
+can also launch it over stdio or call it with a bearer token.
+
+Before an AI receives its sign-in code, a consent page names it and prints the
+address the code will be sent to; you approve, then sign in with Google. That
+page is what stops a client posing as another one, since any client may
+register itself ([docs/oauth-clients.md](docs/oauth-clients.md): accepted
+redirect URIs, and how to restrict them). AIs that publish a Client ID Metadata Document also show the
+domain it was fetched from, verified.
+
+Step-by-step, for the most common ones:
+
 | Client | How | Self-hosted | Notes |
 |---|---|---|---|
 | Claude (claude.ai, desktop, mobile) | custom connector, OAuth | `MINDYARD_AUTH=google` | every plan; Free allows one custom connector; then also on mobile |
@@ -46,11 +61,22 @@ Status: early release (0.3). Hosted offer and website: [mindyard.dev](https://mi
 | Vibe by Mistral AI (formerly Le Chat) | custom connector, OAuth | `MINDYARD_AUTH=google` | Free, Pro and Student add it themselves; Team and Enterprise through an admin |
 | GitHub Copilot in VS Code | `MCP: Add Server`, HTTP | OAuth or bearer | Business and Enterprise: per the organization's policy |
 | Gemini CLI | `gemini mcp add --transport http` | OAuth (local browser) | |
-| Microsoft Copilot Studio | Model Context Protocol tool | OAuth | not in the defaults: set `MINDYARD_ALLOWED_REDIRECT_URIS` to the defaults plus `https://global.consent.azure-apim.net/redirect/*` |
+| Microsoft Copilot Studio | Model Context Protocol tool | OAuth | |
 
-OAuth hands sign-in codes only to the redirect URIs in
-`MINDYARD_ALLOWED_REDIRECT_URIS`; the defaults cover Claude, ChatGPT, Vibe, VS Code
-(and Insiders) and loopback clients such as Claude Code and Gemini CLI. The hosted offer keeps an up-to-date
+Another AI: look in its settings for a connector, an MCP server or an MCP tool,
+paste the server's address, and pick the HTTP transport and OAuth sign-in if
+asked.
+
+Known exceptions, where the limit comes from the AI rather than the protocol:
+
+- **Gemini app**: Google opens custom apps only to adults in the United States,
+  in English, with a personal Google account.
+- **Gemini Enterprise, Microsoft 365 Copilot**: they accept only an OAuth client
+  registered by hand by an administrator, which mindyard does not provide yet.
+- **Consumer Copilot**: as far as we know, Microsoft does not let you add an MCP
+  connector to it.
+
+The hosted offer keeps an up-to-date
 [compatibility page](https://mindyard.dev/compatibility.html?ref=github), plan by
 plan.
 
@@ -164,7 +190,7 @@ Custom connectors in chat apps accept static headers for some accounts only; OAu
 | `MINDYARD_BASE_URL` | | public URL, for OAuth |
 | `MINDYARD_ALLOWED_EMAILS` | | comma-separated, verified emails only |
 | `MINDYARD_SIGNUP_URL` | | https page a refused Google account is pointed to |
-| `MINDYARD_ALLOWED_REDIRECT_URIS` | Claude, ChatGPT, Vibe, VS Code, loopback | comma-separated patterns (`*` for a port, subdomain or path) a client may receive its sign-in code at, replacing the defaults (`mindyard.auth.backends.DEFAULT_REDIRECT_URIS`, to copy when adding one, e.g. Copilot Studio's `https://global.consent.azure-apim.net/redirect/*`); `*` alone accepts any, which lets a rogue client capture codes |
+| `MINDYARD_ALLOWED_REDIRECT_URIS` | any public https host, loopback | comma-separated patterns a client may receive its sign-in code at, replacing the defaults (`https://*,http://localhost:*,http://127.0.0.1:*`). `https://*` means any https URI on a public host (a domain name, not an IP or loopback); elsewhere `*` stands for a port, a subdomain or a path (`https://claude.ai/api/mcp/auth_callback,http://localhost:*` admits Claude and loopback clients only). A list always restricts; `*` alone accepts any URI, native app schemes included. The consent page is shown in every case |
 | `MINDYARD_TELEMETRY` | `1` | one log line per tool call; argument values are never logged |
 
 `state/` holds the OAuth proxy's client registrations and tokens. It is not a

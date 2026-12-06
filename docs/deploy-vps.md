@@ -152,7 +152,11 @@ In Claude.ai, open **Settings**, then **Connectors**, add a custom connector wit
 https://wiki.example.org/mcp
 ```
 
-Claude.ai opens the Google sign-in. Once you are back, ask Claude to list your wikis.
+Claude.ai opens the server's consent page, which names the client and the address
+its sign-in code will be sent to; approve, then sign in with Google. Once you are
+back, ask Claude to list your wikis. Any other AI that accepts a remote MCP
+connector connects the same way; [oauth-clients.md](oauth-clients.md) says which
+redirect URIs are accepted and how to restrict them.
 
 ## Operations
 

@@ -19,28 +19,21 @@ from mindyard.identity import Identity
 
 from .gate import CallbackGateMixin
 from .policy import AccessPolicy
+from .redirects import PUBLIC_HTTPS, RedirectRuleMixin, split_patterns
 from .tokens import BEARER_ISSUER, HashedTokenVerifier, TokenStore
 
 GOOGLE_ISSUER = "https://accounts.google.com"
 GOOGLE_SCOPES = ("openid", "email", "profile")
 
-# Where the OAuth proxy may send an authorization code. Without a list, FastMCP
-# accepts any redirect URI a client registers (dynamic registration is open), so
-# a client posing as an assistant could have a user's code delivered to itself.
-# Patterns use FastMCP's syntax: "*" stands for a port, a subdomain or a path.
-# Only callbacks owned by one assistant belong here. A callback shared by every
-# connector of a platform (Copilot Studio's global.consent.azure-apim.net) lets
-# anyone on it register a client: add it through MINDYARD_ALLOWED_REDIRECT_URIS.
+# Where the OAuth proxy may send an authorization code, in FastMCP's pattern
+# syntax ("*" stands for a port, a subdomain or a path) plus PUBLIC_HTTPS, any
+# https callback on a public host: every assistant that takes a remote MCP
+# connector may connect. The consent screen, which names the client and prints
+# its callback address before the user signs in, is what stops a client posing
+# as another one (see mindyard.auth.redirects). An operator who wants fewer
+# clients sets MINDYARD_ALLOWED_REDIRECT_URIS to a list without PUBLIC_HTTPS.
 DEFAULT_REDIRECT_URIS = (
-    "https://claude.ai/api/mcp/auth_callback",
-    "https://claude.com/api/mcp/auth_callback",
-    "https://chatgpt.com/connector_platform_oauth_redirect",
-    "https://chatgpt.com/connector/oauth/*",
-    "https://vscode.dev/redirect",
-    "https://insiders.vscode.dev/redirect",
-    # Mistral Le Chat: a host dedicated to OAuth callbacks, and the connector debugger.
-    "https://callback.mistral.ai/*",
-    "https://console.mistral.ai/build/connectors/debugger/oauth-callback",
+    PUBLIC_HTTPS,
     # Loopback: Claude Code and desktop clients receive the code on the user's machine.
     "http://localhost:*",
     "http://127.0.0.1:*",
@@ -138,8 +131,12 @@ def google_identity(claims: Mapping[str, Any] | None) -> Identity | None:
     )
 
 
-class GatedGoogleProvider(CallbackGateMixin, GoogleProvider):
-    """Google OAuth proxy refusing an identity the policy denies at the callback."""
+class RuledGoogleProvider(RedirectRuleMixin, GoogleProvider):
+    """Google OAuth proxy enforcing mindyard's redirect rule, if given one."""
+
+
+class GatedGoogleProvider(RedirectRuleMixin, CallbackGateMixin, GoogleProvider):
+    """Also refuses, at the callback, an identity the policy denies."""
 
 
 class GoogleAuth:
@@ -149,7 +146,8 @@ class GoogleAuth:
     directory: losing it forces every client to sign in again. Given the access
     policy, it also refuses a denied account at the callback, before the client
     holds a token. It delivers codes only to the redirect URIs ``redirect_uris``
-    allows (the known assistants and loopback by default).
+    allows (any public https host and loopback by default), after the consent
+    screen.
     """
 
     name = "google"
@@ -171,7 +169,7 @@ class GoogleAuth:
         self._policy = policy
         self._denied_uri = denied_uri
         # None accepts any redirect URI: an explicit opt-out, never the default.
-        self._redirect_uris = list(redirect_uris) if redirect_uris is not None else None
+        self._redirect_uris, self._redirect_rule = split_patterns(redirect_uris)
 
     def provider(self) -> AuthProvider | None:
         options: dict[str, Any] = {
@@ -181,10 +179,14 @@ class GoogleAuth:
             "redirect_path": self._redirect_path,
             "required_scopes": list(GOOGLE_SCOPES),
             "allowed_client_redirect_uris": self._redirect_uris,
+            # The default, spelled out: the consent screen is the defence of an
+            # open redirect policy, and must not go silently.
+            "require_authorization_consent": True,
+            "redirect_rule": self._redirect_rule,
         }
         policy = self._policy
         if policy is None:
-            return GoogleProvider(**options)
+            return RuledGoogleProvider(**options)
         return GatedGoogleProvider(
             admit=lambda token: policy.allows(self.identity(token)),
             denied_uri=self._denied_uri,

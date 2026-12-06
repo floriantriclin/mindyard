@@ -55,7 +55,9 @@ Under `src/mindyard/`:
 - Startup refuses configurations that would expose vaults (no auth beyond loopback,
   partial OAuth, Google without an allowlist in single-tenant mode, a redirect URI
   pattern in clear http off loopback). The OAuth proxy delivers codes only to the
-  allowed redirect URIs (known assistants and loopback by default).
+  allowed redirect URIs (any public https host and loopback by default, checked at
+  registration and at authorization), and only after its consent page, which
+  names the client and its redirect URI.
 
 ## Conventions
 

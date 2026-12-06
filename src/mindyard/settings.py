@@ -79,7 +79,9 @@ class Settings:
     google_client_secret: str | None = None
     telemetry: bool = True
     signup_url: str | None = None
-    # None accepts any redirect URI (MINDYARD_ALLOWED_REDIRECT_URIS=*).
+    # Patterns a client may receive its code at; "https://*" is any public https
+    # host (mindyard.auth.redirects). None accepts any redirect URI
+    # (MINDYARD_ALLOWED_REDIRECT_URIS=*).
     redirect_uris: tuple[str, ...] | None = DEFAULT_REDIRECT_URIS
 
     @property

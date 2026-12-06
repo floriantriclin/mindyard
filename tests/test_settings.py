@@ -45,6 +45,7 @@ def test_defaults_are_local_and_unauthenticated() -> None:
         ({**BASE, "MINDYARD_SIGNUP_URL": "http://app.example.org"}, "https URL"),
         ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "http://evil.example/cb"}, "in clear"),
         ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "localhost:8080"}, "in clear"),
+        ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "http://*"}, "in clear"),
         ({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": " , "}, "no client could sign in"),
     ],
 )
@@ -76,12 +77,14 @@ def test_bearer_may_listen_publicly() -> None:
     )
 
 
-def test_redirect_uris_default_to_the_known_clients() -> None:
+def test_redirect_uris_default_to_any_public_https_and_loopback() -> None:
     assert Settings.from_env(BASE).redirect_uris == DEFAULT_REDIRECT_URIS
-    assert "https://claude.ai/api/mcp/auth_callback" in DEFAULT_REDIRECT_URIS
+    assert DEFAULT_REDIRECT_URIS == ("https://*", "http://localhost:*", "http://127.0.0.1:*")
 
 
 def test_redirect_uris_can_be_replaced_or_opened() -> None:
     env = {**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "https://a.example/cb, cursor://x/cb"}
     assert Settings.from_env(env).redirect_uris == ("https://a.example/cb", "cursor://x/cb")
     assert Settings.from_env({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "*"}).redirect_uris is None
+    env = {**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "https://*, cursor://x/cb"}
+    assert Settings.from_env(env).redirect_uris == ("https://*", "cursor://x/cb")
