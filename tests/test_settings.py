@@ -38,6 +38,7 @@ def test_defaults_are_local_and_unauthenticated() -> None:
         ({**BASE, "MINDYARD_TENANCY": "mapped"}, "needs an auth backend"),
         ({**BASE, "MINDYARD_TENANCY": "registry"}, "needs an auth backend"),
         ({**BASE, "MINDYARD_AUTH": "ldap"}, "expected one of"),
+        ({**BASE, "MINDYARD_COMMIT_AUTHOR": "nobody"}, "MINDYARD_COMMIT_AUTHOR"),
         ({**BASE, "MINDYARD_PORT": "http"}, "not a port"),
         ({**GOOGLE, "MINDYARD_GOOGLE_CLIENT_SECRET": ""}, "MINDYARD_GOOGLE_CLIENT_SECRET"),
         ({**GOOGLE, "MINDYARD_BASE_URL": " "}, "MINDYARD_BASE_URL"),
@@ -88,3 +89,17 @@ def test_redirect_uris_can_be_replaced_or_opened() -> None:
     assert Settings.from_env({**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "*"}).redirect_uris is None
     env = {**BASE, "MINDYARD_ALLOWED_REDIRECT_URIS": "https://*, cursor://x/cb"}
     assert Settings.from_env(env).redirect_uris == ("https://*", "cursor://x/cb")
+
+
+@pytest.mark.parametrize(
+    ("tenancy", "default"), [("single", "user"), ("mapped", "user"), ("registry", "generic")]
+)
+def test_commit_author_defaults_to_the_tenancy_and_can_be_set(tenancy: str, default: str) -> None:
+    env = {**GOOGLE, "MINDYARD_ALLOWED_EMAILS": "a@example.org", "MINDYARD_TENANCY": tenancy}
+    assert Settings.from_env(env).effective_commit_author == default
+    assert Settings.from_env({**env, "MINDYARD_COMMIT_AUTHOR": " "}).effective_commit_author == (
+        default
+    )
+    for explicit in ("user", "generic"):
+        s = Settings.from_env({**env, "MINDYARD_COMMIT_AUTHOR": explicit})
+        assert s.effective_commit_author == explicit

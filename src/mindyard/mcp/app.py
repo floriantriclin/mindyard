@@ -138,6 +138,7 @@ def build_configured_server(
         resolver,
         telemetry=settings.telemetry,
         website_url=settings.base_url,
+        commit_author=settings.effective_commit_author,
     )
 
 

@@ -191,6 +191,7 @@ Custom connectors in chat apps accept static headers for some accounts only; OAu
 | `MINDYARD_ALLOWED_EMAILS` | | comma-separated, verified emails only |
 | `MINDYARD_SIGNUP_URL` | | https page a refused Google account is pointed to |
 | `MINDYARD_ALLOWED_REDIRECT_URIS` | any public https host, loopback | comma-separated patterns a client may receive its sign-in code at, replacing the defaults (`https://*,http://localhost:*,http://127.0.0.1:*`). `https://*` means any https URI on a public host (a domain name, not an IP or loopback); elsewhere `*` stands for a port, a subdomain or a path (`https://claude.ai/api/mcp/auth_callback,http://localhost:*` admits Claude and loopback clients only). A list always restricts; `*` alone accepts any URI, native app schemes included. The consent page is shown in every case |
+| `MINDYARD_COMMIT_AUTHOR` | `generic` in `registry` mode, `user` otherwise | who signs each commit: `user` is the caller's name and verified email, `generic` is `mindyard <mindyard@localhost>`. Commits already made keep their author |
 | `MINDYARD_TELEMETRY` | `1` | one log line per tool call; argument values are never logged |
 
 `state/` holds the OAuth proxy's client registrations and tokens. It is not a
@@ -218,6 +219,12 @@ mindyard tenant quota alice --max-bytes 200M --max-file-bytes 2M
 A storage cap counts every vault of the tenant with its git history. Every byte a
 batch writes counts against it, since git keeps the previous versions; once the
 cap is reached, only deletions pass.
+
+In `registry` mode commits are signed with a generic identity, so the members'
+names and addresses stay out of the git history and its exports. In `mapped` mode
+they are signed with the caller's own; set `MINDYARD_COMMIT_AUTHOR=generic` to
+avoid it. In both, the committer is the identity git is configured with on the
+server, and the commit message is the one the client wrote.
 
 A refused caller's issuer and subject are logged, for the operator to map. With
 Google, an account that maps to no tenant is refused at sign-in, before it holds a

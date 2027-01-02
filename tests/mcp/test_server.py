@@ -21,8 +21,10 @@ from mcp.shared.exceptions import MCPError
 from mindyard.auth import AllowAll, AllowAuthenticated, EmailAllowlist, NoAuth
 from mindyard.identity import Identity
 from mindyard.init import init_vault
+from mindyard.mcp import app as app_module
 from mindyard.mcp import build_server
 from mindyard.mcp.middleware import ACCESS_DENIED
+from mindyard.settings import Settings
 from mindyard.tenancy import (
     REGISTRY_FILE,
     Registry,
@@ -366,6 +368,56 @@ async def test_commits_are_authored_by_a_verified_caller(tmp_path: Path) -> None
         "mindyard-test <test@example.invalid>|mindyard-test",
         "Ada North <ada@example.org>|mindyard-test",
     ]
+
+
+@pytest.mark.parametrize(
+    ("tenancy", "explicit", "generic"),
+    [
+        ("single", None, False),
+        ("single", "generic", True),
+        ("registry", None, True),
+        ("registry", "user", False),
+    ],
+)
+async def test_the_commit_author_setting_reaches_the_commit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tenancy: str,
+    explicit: str | None,
+    generic: bool,
+) -> None:
+    """From the environment to git log, on a vault with an identity of its own."""
+    if tenancy == "registry":
+        registry = Registry.create(tmp_path / REGISTRY_FILE)
+        registry.add_tenant("alice")
+        registry.add_member("alice", ISSUER, "a")
+        root = _vault(tmp_path / "tenants" / "alice", "notes", "Notes")
+    else:
+        root = _vault(tmp_path / "vaults", "notes", "Notes")
+    env = {
+        "MINDYARD_DATA_ROOT": str(tmp_path),
+        "MINDYARD_AUTH": "bearer",
+        "MINDYARD_TENANCY": tenancy,
+        "MINDYARD_TELEMETRY": "0",
+    }
+    if explicit:
+        env["MINDYARD_COMMIT_AUTHOR"] = explicit
+    caller = Identity(ISSUER, "a", "ada@example.org", True, {"name": "Ada North"})
+    monkeypatch.setattr(app_module, "build_backend", lambda *_: FakeBackend(caller))
+    # build_configured_server moves FastMCP's home; put it back afterwards.
+    monkeypatch.setattr(app_module.fastmcp.settings, "home", tmp_path / "state")
+    server = app_module.build_configured_server(Settings.from_env(env))
+    edits = [{"op": "create", "path": "wiki/new.md", "content": "x\n"}]
+    async with Client(server) as client:
+        await client.call_tool("write_batch", {"wiki": "notes", "edits": edits, "message": "m"})
+    log = subprocess.run(
+        ["git", "-C", str(root), "log", "-1", "--format=%an <%ae>|%cn <%ce>|%B"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    author = "mindyard <mindyard@localhost>" if generic else "Ada North <ada@example.org>"
+    assert log == f"{author}|mindyard-test <test@example.invalid>|m"
 
 
 async def test_lint_report_reflects_the_vault_at_the_call(

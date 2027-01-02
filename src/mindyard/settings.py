@@ -27,9 +27,11 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 from mindyard.auth.backends import DEFAULT_REDIRECT_URIS
+from mindyard.identity import CommitAuthor
 
 Tenancy = Literal["single", "mapped", "registry"]
 AuthName = Literal["none", "bearer", "google"]
+_COMMIT_AUTHORS: tuple[CommitAuthor, ...] = ("user", "generic")
 
 _GOOGLE_VARS = ("MINDYARD_GOOGLE_CLIENT_ID", "MINDYARD_GOOGLE_CLIENT_SECRET", "MINDYARD_BASE_URL")
 
@@ -83,6 +85,19 @@ class Settings:
     # host (mindyard.auth.redirects). None accepts any redirect URI
     # (MINDYARD_ALLOWED_REDIRECT_URIS=*).
     redirect_uris: tuple[str, ...] | None = DEFAULT_REDIRECT_URIS
+    # None: the tenancy decides, see ``effective_commit_author``.
+    commit_author: CommitAuthor | None = None
+
+    @property
+    def effective_commit_author(self) -> CommitAuthor:
+        """Who signs commits: an explicit choice, else the tenancy's default.
+
+        A registry can hold accounts the operator does not know, so their names
+        and addresses stay out of the git history unless the operator asks.
+        """
+        if self.commit_author is not None:
+            return self.commit_author
+        return "generic" if self.tenancy == "registry" else "user"
 
     @property
     def vaults_dir(self) -> Path:
@@ -123,6 +138,9 @@ class Settings:
             redirect_uris = None
         elif redirects_raw is not None:
             redirect_uris = tuple(u.strip() for u in redirects_raw.split(",") if u.strip())
+        commit_author: CommitAuthor | None = None
+        if get("MINDYARD_COMMIT_AUTHOR"):
+            commit_author = _choice(env, "MINDYARD_COMMIT_AUTHOR", "", _COMMIT_AUTHORS)
         settings = cls(
             data_root=Path(data_root).expanduser(),
             tenancy=_choice(env, "MINDYARD_TENANCY", "single", ("single", "mapped", "registry")),
@@ -137,6 +155,7 @@ class Settings:
             telemetry=(get("MINDYARD_TELEMETRY") or "1") != "0",
             signup_url=get("MINDYARD_SIGNUP_URL"),
             redirect_uris=redirect_uris,
+            commit_author=commit_author,
         )
         settings.check()
         return settings

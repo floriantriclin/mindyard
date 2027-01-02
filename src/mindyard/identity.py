@@ -10,7 +10,14 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
+
+from mindyard.core.git import FALLBACK_EMAIL, FALLBACK_NAME
+
+CommitAuthor = Literal["user", "generic"]
+
+# Passed explicitly, so no git configuration on the machine can replace it.
+GENERIC_AUTHOR = f"{FALLBACK_NAME} <{FALLBACK_EMAIL}>"
 
 
 @dataclass(frozen=True)

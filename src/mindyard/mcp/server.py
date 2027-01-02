@@ -28,7 +28,7 @@ from mindyard.core import operations
 from mindyard.core.config import CONFIG_FILE, WikiConfig
 from mindyard.core.errors import ConfigRejectedError, MindyardError, WritesSuspendedError
 from mindyard.core.search import SearchHit
-from mindyard.identity import git_author
+from mindyard.identity import GENERIC_AUTHOR, CommitAuthor, git_author
 from mindyard.lint import lint_wiki, render_report
 from mindyard.schema import ManifestError, Wiki, check_definition, load_manifest
 from mindyard.tenancy import TenantResolver, current_tenant
@@ -140,6 +140,7 @@ def build_server(
     *,
     telemetry: bool = True,
     website_url: str | None = None,
+    commit_author: CommitAuthor = "user",
 ) -> FastMCP[Any]:
     mcp: FastMCP[Any] = FastMCP(
         "mindyard",
@@ -330,7 +331,7 @@ def build_server(
         tenant = current_tenant()
         if tenant.read_only:
             raise WritesSuspendedError()
-        author = git_author(current_identity())
+        author = GENERIC_AUTHOR if commit_author == "generic" else git_author(current_identity())
 
         def check(current: str, proposed: str) -> None:
             try:
